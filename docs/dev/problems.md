@@ -2978,3 +2978,34 @@ micrograd v5 共 146 块，整集 90 分 04.884 秒。调度反复锁取候选�
 2026-11-23。用户安装 `Seekino.app` 后需要直接使用私有素材库。现有 V2 启动依赖 MySQL 和 Elasticsearch，任务依赖数据库锁，媒体处理依赖 FFmpeg 命令。后端验收覆盖宿主直接导入、解析、搜索并定位原片，正常退出和崩溃后的任务恢复，以及云端同链路回归。最终单进程播放及无开发环境安装由后续原生桌面 PR 验收。 [TRD](../design/03-product-reassessment/macos-desktop-backend-trd.md) · [决策记录](devlog.md#devlog-macos-desktop-backend-20261123) · [工作台](workbench.html) · [PR #183](https://github.com/owariband/Seekino/pull/183)
 
 **2026-11-23 补充验证。** 独立原生宿主在本机资料库完成实际解析和索引，固定模型响应下两种搜索均定位至原片 [300, 1200) 毫秒。macOS 记录到 0 次 fork/exec。空 MySQL 和 ES 上的 HTTP 上传、搜索和片段下载也已回归。真实素材命中率和商业桌面包验收仍待完成。[后端证据](../report/server/desktop-backend/embedded-host.md)
+
+### DESKTOP-APP-01 · 缺少原生窗口和播放器，嵌入后端无法作为 App 交付
+
+2026-11-23。PR #183 提供了可随包移动的后端和按时间解码原片的接口。桌面用户需要双击安装后完成导入、解析、搜索和连续回看。在同一台 Apple Silicon Mac 上，PR #184 已用固定模型回放走通桌面入口，验证了真实 App 的首帧和音轨时间、进程及 DMG 复制后重开。实际模型和签名公证后的干净 Mac 验收仍需完成。 [TRD](../design/03-product-reassessment/macos-desktop-app-trd.md) · [报告](../report/desktop/native/2026-11-23-acceptance.md) · [PR #184](https://github.com/owariband/Seekino/pull/184)
+
+0.2.0 已用 Web 同素材画面对照 Mac 窗口，并交付 Windows x64 验收包。窗口视觉、动效与真实模型的用户验收，以及 Windows 真机验证仍待完成。
+
+2026-11-24。0.2.4 已验证同片多条命中的独立预览、资料树展开时连续播放、跨集续看，以及在 640 × 440 窗口用键盘编辑设置。当前验收范围与素材见[内页验收](../report/desktop/native/2026-11-23-acceptance.md#024-内页验收)。
+
+0.2.5 纠正了桌面设置把云示例的两个密钥同时设为必填的错误。在隔离资料库分别验证了单一 Ark 连接与用户指定的 OpenAI 兼容连接，补测换地址、冻结的向量合同及旧版模型配置。[模型连接与安装](../report/desktop/native/2026-11-23-acceptance.md#025-模型连接与安装)
+
+0.2.11 的观看页缺少 Kino 入口，全屏也显示为文字。0.2.12 已用原片验证取帧和问答归属，安装包的协议验收见[原生播放器记录](../report/desktop/native/2026-11-23-acceptance.md#0212-播放器全屏与-kino-陪看)。
+
+0.2.13 在原生窗口接入逐集续看、片内查找、搜索引用与会话恢复，以及系列和任务操作。隔离资料库中从无模型导入直到配置后检索的验证见[桌面工作流验收](../report/desktop/native/2026-11-24-web-workflows.md)。
+
+0.2.14 的首页重复提取封面，进度条松手才切换画面。0.2.15 在同一台 Mac 复测了暖缓存、隐藏首页、拖动、搜索和首次开库，也回归了导入与引用回看。[桌面交互延迟验收](../report/desktop/native/2026-11-24-interaction-latency.md)
+
+0.2.15 可拖动观看入口，却从按下到松手一直播放待机动作。0.2.16 将 Web 像素时间线接回桌面手势和新回答气泡。[手势对照与原生验收](../report/desktop/native/2026-11-24-kino-motion.md)
+
+0.2.16 在 960 点宽窗口展开资料树后，播放器把可用的 778 点误当成整个窗口宽度，右侧栏开关消失。观看设置还分散在应用和播放器的两个模型表单。0.2.17 从实际窗口复核悬浮、停靠、拖动和淡化，并在同一个连接编辑器中验证 Ark 与 OpenAI 兼容服务的保存和应用。[问题复现与验收](../design/03-product-reassessment/desktop-provider-panel-settings-trd.md)
+
+0.2.17 的陪看空状态沿用完整对话高度，macOS 文件菜单缺少「关闭窗口」。0.2.18 缩小首次连接的浮窗，并复测 ⌘W 在设置、帮助、播放器内的关闭目标和普通剧集的进度保存。[同帧对照与快捷键验收](../design/03-product-reassessment/desktop-companion-window-close-trd.md)
+
+0.2.18 把陪看框缩成短卡片后，聊天和选集不能同时看见。0.2.19 恢复 Web 的完整浮窗，删去重复表头、配置提示和普通播放中的片名。旧快捷键脚本在隐藏 Qt 窗口时卡住，已回收该进程，并为 macOS 桌面验收增加超时和进程组清理。[问题现场与修复验证](../design/03-product-reassessment/desktop-companion-window-close-trd.md)
+
+<a id="desktop-embed-01"></a>
+### DESKTOP-EMBED-01　桌面向量模型需要用户另起服务，装好应用仍无法在本机编码
+
+2026-11-25。0.2.19 的「向量嵌入」要求选择一个服务连接。希望在自己电脑完成向量检索的人还需安装、启动并维护推理端点。资料库会固定编码模型，切换来源还可能让新问题与原有视频使用不同的向量空间。
+
+验收覆盖两个入口。旧 API 配置升级后能继续解析和搜索。选择本机模型后能在应用里下载并校验 Qwen3，重开后继续使用同一份权重；缺少权重时仍可播放，重新下载后恢复处理。最终用安装包从真实视频走到索引、描述搜索及命中回看，并观察是否启动推理子进程。[设计与验收](../design/03-product-reassessment/desktop-local-embedding-trd.md) · [决策记录](devlog.md#devlog-desktop-local-embedding-20261125) · [工作台](workbench.html)

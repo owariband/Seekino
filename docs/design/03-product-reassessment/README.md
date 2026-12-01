@@ -6,7 +6,13 @@
 
 ## 本阶段的提出背景
 
+2026-11-25，空资料库首页清理导入框和 Kino 周围的胶片装饰，窄窗口也会显示 Kino 和地面。[空资料库布局](desktop-empty-library-layout.md)
+
+2026-11-25，桌面向量模型原先需要服务地址，本机使用也要另外启动服务。模型用途页增加按需下载 Qwen3 的入口，已有 API 资料库沿用其编码配置。[桌面向量嵌入 TRD](desktop-local-embedding-trd.md) · [PR #191](https://github.com/owariband/Seekino/pull/191)
+
 2026-11-23，Seekino 桌面版确定用原生 UI 在进程内直接调用 Python 业务与 FFmpeg 库，由应用管理本地资料库。后端先交付 SQLite、检索、媒体适配和最小嵌入验收，再接原生播放器和安装包。 [后端 TRD](macos-desktop-backend-trd.md) · [PR #183](https://github.com/owariband/Seekino/pull/183)
+
+2026-11-23，桌面版用 Qt Quick 共用 Web 风格的窗口，接入 #183 的进程内后端。Mac 与 Windows 的安装及回放验证见报告。 [桌面应用 TRD](macos-desktop-app-trd.md) · [PR #184](https://github.com/owariband/Seekino/pull/184)
 
 2026-11-15，观看问答受历史时间、当前注册表与工具说明冲突影响，取帧绕行并迟答。本次补无需检索前置的单点取帧、统一JEV-only与按需委派提示，并在同一模型循环先回应目标再取证。设计见[单点取帧与较早回应TRD](chat-frame-target-and-first-response-trd.md)，实测与失败边界见[对照报告](../../report/agent/chat/frame-target-first-response-20261115/README.md)，状态由工作台CHAT-FRAME-FIRST-01维护。
 
@@ -142,6 +148,13 @@ hypnos 于 **2026-04-27 入职实习**，到这次面试复盘时已接近半年
 - [模型注册与用途](model-registry-roles-trd.md) 延伸 #74，将同一组注册模型接入聊天、解析和检索。
 - [游客观看问答的执行预算](guest-chat-turn-budget-trd.md) 记录第五次模型调用中断的复现，以及按 IP 计数的独立验收。
 - [观看页 Kino 入口与悬浮陪看窗](watch-kino-entry-trd.md) 记录桌面浮窗、停靠、全屏和手机抽屉的实测。
+- [原生播放器观看问答](desktop-watch-kino-trd.md)记录 Qt 播放器的 Kino 入口、原片取帧和单独配置视觉模型的验收。
+- [桌面交互延迟](desktop-interaction-latency-trd.md)记录返回首页、拖动原片、打开搜索和启动资料库的对照方法与实测。
+- [桌面 Kino 动作](desktop-kino-motion-trd.md)记录观看入口的拖动、跨回答飞跃和原生动作验收。
+- [观看设置与模型连接](desktop-provider-panel-settings-trd.md)记录对话面板在原生窗口中的布局、淡化行为，以及统一连接编辑器和按用途绑定模型的规则。
+- [桌面向量嵌入](desktop-local-embedding-trd.md)记录两种来源的选择、共享权重校验、文档与问题的编码约定，以及已有索引的保护。
+- [陪看浮窗与原生窗口关闭](desktop-companion-window-close-trd.md)记录播放器中空对话的尺寸、控件和 macOS 关闭命令。
+- [桌面与 Web 工作流](desktop-web-workflows-trd.md)记录原生应用对导入、检索、回看和任务管理的接入验收。
 - [视频内文字查找](watch-text-find-trd.md) 记录当前一集的台词、画面文字和播放器毫秒跳转。[PR #105](https://github.com/owariband/Seekino/pull/105)
 - [片内画面查找](watch-visual-find-trd.md) 记录单集出镜、场景查询和独立开关。
 - [片内智能搜索](watch-smart-find-trd.md) 记录可选的网络梗解释、同义词匹配和单集验收。
