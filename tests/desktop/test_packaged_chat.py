@@ -13,7 +13,7 @@ def test_packaged_chat_includes_runtime_and_tool_configuration(tmp_path, monkeyp
     config = source / "config"
     config.mkdir()
     (config / "model-pricing.yaml").write_bytes((build_host.ROOT / "config/model-pricing.yaml").read_bytes())
-    tool_config = "desktop:\n  backend: local\nserver:\n  backend: disabled\n"
+    tool_config = (build_host.ROOT / "config/chat-tools.yaml").read_text()
     (config / "chat-tools.yaml").write_text(tool_config, encoding="utf-8")
     monkeypatch.setattr(build_host, "ROOT", source)
     resources = tmp_path / "Resources"
@@ -42,6 +42,10 @@ sys.meta_path.insert(0, RejectCloudImports())
 import agent.chat.supervisor
 import gateway.agent_model.factory
 import server.service.chat_runtime
+import server.desktop.chat
+from server.config.chat_tools import load_chat_tools
+assert load_chat_tools('desktop').execution_backend == 'local'
+assert load_chat_tools('server').execution_backend == 'disabled'
 for module in (agent.chat.supervisor, gateway.agent_model.factory, server.service.chat_runtime):
     assert Path(module.__file__).is_relative_to(resources), module.__file__
 """

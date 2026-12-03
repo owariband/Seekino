@@ -52,6 +52,9 @@ from .service.upload import UploadService
 from .service.video_parse_media import VideoParseMediaService
 from .service.video_summarize import VideoSummarizeService
 from .service.chat_runtime import build_chat_runtime as assemble_chat_runtime
+from .config.chat_tools import load_chat_tools
+from .service.chat_tools import ChatTools, ToolContext
+from .service.chat_video_tools import register_video_tools
 from .service.video_retrieval import VideoParseRetrievalService
 
 _logger = logging.getLogger(__name__)
@@ -278,6 +281,11 @@ def _build_application_services(
     if not independent_supervisor:
         supervisor_binding = supervisor_binding.model_copy(update={"model": chat_model_name, "reasoning_effort": None})
 
+    # Server currently supplies no download executor. Tools still pass through
+    # the shared registry, so enabling a flag alone cannot start local work.
+    chat_tools = ChatTools(load_chat_tools("server"), {})
+    register_video_tools(chat_tools)
+
     def build_chat_runtime(
         agent_config: AgentServiceConfig, *, binding: ModelBinding = supervisor_binding,
         model_factory: AgentModelFactory = supervisor_model_factory, target: PersonalModelTarget | None = None,
@@ -366,6 +374,11 @@ def _build_application_services(
                 video=video, artifacts=artifact_store, agent_config=agent_config,
                 gateway_config=gateway_config, query_model=query_model,
                 supervisor_model=supervisor_model,
+                tool_provider=lambda inputs, control: chat_tools.tools(
+                    ToolContext(tenant_id=inputs["tenant_id"], permissions=frozenset(),
+                                control=control, series_ids=frozenset(inputs["series_ids"])),
+                    maximum_result_bytes=agent_config.max_tool_result_bytes,
+                ),
                 realtime_runtime=RealtimeUnderstandingRuntime(
                     host=realtime_service,
                     execution_timeout_seconds=agent_config.execution_timeout_seconds,

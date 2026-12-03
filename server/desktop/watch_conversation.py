@@ -1,10 +1,15 @@
-"""Bind native Kino turns to verified footage, conversation storage and the selected model."""
+"""Translate native Chat turns to the shared Supervisor and persist its result."""
+from copy import deepcopy
+from contextlib import suppress
 from time import monotonic
 
-from engine.rag.retrieval.contracts import EventIndexNotReadyError, SeriesNotReadyError
-from server.service.mcp_evidence import StaleEvidenceError
+from agent.chat.common.state import RunInputs
+from gateway.media import encode_media_file
+from server.constants.tenant import DEFAULT_LOCAL_TENANT_ID as TENANT
 
-from .watch_history import LIBRARY_CHAT, watch_stages, watch_updates
+from .chat import open_chat_runtime
+from .watch import _provider_message
+from .watch_history import LIBRARY_CHAT, watch_cancellation, watch_stages, watch_updates
 from .watch_settings import watch_connection
 
 
@@ -12,7 +17,7 @@ def answer_turn(application, action, args):
     library = application.library
     connection = watch_connection(application._root, application.profile, application.keys)
     if connection is None:
-        raise ValueError("请先配置 Kino 问答使用的视觉模型。")
+        raise ValueError("请先配置 Kino 问答使用的模型。")
     question = args["question"]
     if not isinstance(question, str) or not question.strip() or len(question) > 4000:
         raise ValueError("请输入 1 至 4000 字的问题。")
@@ -21,100 +26,121 @@ def answer_turn(application, action, args):
     reference = args.get("sourceRef", "")
     store = library.watch_history
     thread = args.get("threadID", "")
-    turns = store.view(owner, thread)["messages"] if thread else ([] if "threadID" in args else args.get("history", []))
-    publish_stage = watch_stages.get()
-    if publish_stage:
-        publish_stage("RETRIEVING")
-    sources = []
-    source_views = []
-    if in_library:
-        scope = list(dict.fromkeys(args["seriesIDs"]))
-        if not scope:
-            raise ValueError("请先选择可检索的系列。")
-        for series_id in scope:
-            library.series(series_id)
-        try:
-            hits = library.search(question, series_ids=scope, top_k=3,
-                                  keywords_only=not application.profile.view(application.keys)["searchReady"]).hits
-        except (EventIndexNotReadyError, SeriesNotReadyError):
-            hits = []
-        refs = [item.source_ref for item in hits]
-        if thread:
-            # Follow-up questions may refer to earlier footage by pronoun.
-            for turn in reversed(turns):
-                if turn.get("sources") and not turn.get("failed"):
-                    refs.extend(item["sourceRef"] for item in turn["sources"] if item["seriesID"] in scope)
-                    break
-        if refs and publish_stage:
-            publish_stage("EVALUATING")
-        for ref in dict.fromkeys(refs):
-            try:
-                clip = library.open_result(ref)
-            except StaleEvidenceError:
-                continue
-            if clip.series_id in scope:
-                item = library.video(clip.video_id)
-                title = item.display_name or item.original_filename
-                sources.append((ref, title, clip))
-                source_views.append(dict(sourceRef=ref, title=title, videoID=clip.video_id,
-                                         seriesID=clip.series_id, startMs=clip.start_ms, endMs=clip.end_ms))
-            if len(sources) == 3:
+    if thread:
+        store.view(owner, thread)
+    requested = args.get("seriesIDs", []) if in_library else [args["seriesID"]]
+    if not isinstance(requested, list) or any(not isinstance(item, str) for item in requested):
+        raise ValueError("系列范围格式有误。")
+    scope = list(dict.fromkeys(requested))
+    if in_library and not scope:
+        offset = 0
+        while True:
+            page = library.list_series(offset=offset, limit=100)
+            scope.extend(item.series_id for item in page)
+            if len(page) < 100:
                 break
-        turns = [turn for turn in turns if all(item["seriesID"] in scope for item in turn.get("sources", []))]
-        evidence = None
-        position = 0
-        if sources:
-            clip = sources[0][2]
-            video, series, position = clip.video_id, clip.series_id, clip.start_ms
-    else:
-        video, series, position = owner, args["seriesID"], args["positionMs"]
-        scope = [series]
-        original = library.open_video(video)
-        if publish_stage:
-            publish_stage("EVALUATING")
-        if (original.series_id != series or type(position) is not int or not 0 <= position <= original.duration_ms):
+            offset += len(page)
+    series = [library.series(identifier) for identifier in scope]
+    series_context = [{"seriesId": item.series_id, "name": item.name,
+        "displayName": item.display_name or item.name, "description": item.description,
+        "transcriptLanguageHint": item.transcript_language_hint,
+        "importantExtraData": item.important_extra_data, "characterBible": item.character_bible,
+        "videos": [{"episodeOrder": video.episode_order, "title": video.chat_title,
+                    "parseStatus": video.parse_status, "hasOutline": video.has_outline}
+                   for video in item.videos]} for item in series]
+    position = 0
+    current_video = None
+    extra_context = {"library_scope": "all" if in_library and not requested else "selected"}
+    source_views = []
+    if not in_library:
+        original = library.open_video(owner)
+        position = args["positionMs"]
+        if (original.series_id != args["seriesID"] or type(position) is not int
+                or not 0 <= position <= original.duration_ms or original.duration_ms <= 0):
             raise ValueError("提问的系列或播放位置无效。")
-        evidence = library.open_result(reference) if reference else None
-        if evidence:
-            if evidence.video_id != video or evidence.series_id != series:
+        position = min(position, original.duration_ms - 1)
+        video = library.video(owner)
+        current_video = {"videoId": owner, "seriesId": video.series_id, "series": series[0].name,
+            "seriesDisplayName": series[0].display_name or series[0].name,
+            "episode": video.episode_order, "title": video.chat_title, "positionSeconds": position}
+        extra_context["playback"] = {"videoId": owner, "seriesId": video.series_id,
+            "episodeOrder": video.episode_order, "positionSeconds": position}
+        if reference:
+            clip = library.open_result(reference)
+            if clip.video_id != owner or clip.series_id != video.series_id:
                 raise ValueError("引用的片段不属于当前视频。")
-            item = library.video(video)
-            source_views.append(dict(sourceRef=reference, videoID=video, seriesID=series,
-                                     title=item.display_name or item.original_filename,
-                                     startMs=evidence.start_ms, endMs=evidence.end_ms))
+            source_views.append(dict(sourceRef=reference, videoID=owner, seriesID=video.series_id,
+                title=video.chat_title, startMs=clip.start_ms, endMs=clip.end_ms))
     binding = connection[0].resolve_model_binding("vision", environ=connection[1])
     thread, message, attachment = store.start(owner, scope, thread, question, position,
         reference, args.get("attachmentPath"), binding.model, sources=source_views)
+    pair = store.repo.get_message_pair(thread, TENANT, message_id=message)
+    cancellation = watch_cancellation.get()
     partial = ""
     last_checkpoint = None
-    last_update = None
-    publish = watch_updates.get()
+    publish, publish_stage = watch_updates.get(), watch_stages.get()
 
-    def streamed(delta):
-        nonlocal partial, last_checkpoint, last_update
-        partial += delta
-        now = monotonic()
-        if publish is not None and (last_update is None or now - last_update >= .032):
-            publish(partial)
-            last_update = now
-        if last_checkpoint is None or now - last_checkpoint >= .35:
-            store.checkpoint(message, partial)
-            last_checkpoint = now
+    def emit(event):
+        nonlocal partial, last_checkpoint
+        if event["type"] == "answer.progress":
+            if publish_stage:
+                publish_stage(str(event["phase"]))
+        elif event["type"] in {"answer.snapshot", "answer.delta"}:
+            partial = event.get("content", "")
+            if publish is not None:
+                publish(partial)
+            now = monotonic()
+            if last_checkpoint is None or now - last_checkpoint >= .35:
+                store.checkpoint(message, partial)
+                last_checkpoint = now
 
+    runtime = None
+    committed = False
     try:
-        if in_library and not sources:
-            answer = {"text": "在所选系列的已发布索引中没有找到相关片段。可以换个关键词或调整系列范围。", "positionMs": 0}
-        else:
-            answer = library.ask_watch(connection, video_id=video, series_id=series, position_ms=position,
-                question=question, history=[turn for turn in turns if not turn.get("failed")],
-                evidence=evidence, attachment=attachment, library_sources=sources if in_library else None,
-                on_delta=streamed if args.get("stream") else None)
-        store.finish(message, answer["text"])
+        with open_chat_runtime(library, connection, tool_provider=getattr(application, "chat_tools", None)) as (runtime, limits):
+            inputs = RunInputs(
+                conversation_id=thread, assistant_message_id=message, tenant_id=TENANT,
+                series_ids=scope, series_context=series_context, current_video=current_video,
+                user_message=question.strip(), requested_top_k=limits.default_top_k,
+                history=store.history(thread, pair.user_message.sequence_no, limit=limits.history_message_limit),
+                attachments=list(pair.user_message.attachments),
+                image_urls=[encode_media_file(attachment, expected_kind="image")[0]] if attachment else [],
+                extra_context=extra_context,
+            )
+            if publish_stage:
+                publish_stage("RETRIEVING")
+            final = runtime.kick(inputs, load_video_context=lambda: deepcopy(series_context),
+                session_context=store.session_context(thread, message, cancellation), emit=emit,
+                cancellation=cancellation, max_model_calls_per_turn=limits.max_model_calls_per_turn,
+                max_tool_calls_per_turn=limits.max_tool_calls_per_turn, max_loop_turns=limits.max_loop_turns)
+            if cancellation is not None and cancellation.is_set():
+                raise InterruptedError("已停止回答。")
+            search_result = final.video_result.model_dump(mode="json", by_alias=True) if final.video_result is not None else None
+            blocks = list(final.render_blocks) if final.render_blocks is not None else None
+            if search_result is not None:
+                legacy_blocks = search_result.pop("renderBlocks", None)
+                if blocks is None:
+                    blocks = legacy_blocks
+            store.finish(message, final.content, search_result=search_result, render_blocks=blocks)
+            committed = True
+            try:
+                runtime.confirm_turn(thread, message, final.content)
+            except Exception:
+                # The committed SQLite answer owns completion. Reload it on the next turn.
+                with suppress(Exception):
+                    runtime.delete_thread(thread)
+            answer = {"text": final.content, "positionMs": position}
     except Exception as exc:
+        if runtime is not None and not committed:
+            with suppress(Exception):
+                runtime.discard_turn(thread, message)
+        if committed:
+            raise
+        error = "已停止回答。" if cancellation is not None and cancellation.is_set() else _provider_message(exc)
         if partial:
             store.checkpoint(message, partial)
-        store.fail(message, str(exc))
+        store.fail(message, error)
         if "threadID" in args:
-            return {"watchFailure": str(exc), "watch": store.view(owner, thread)}
-        raise
+            return {"watchFailure": error, "watch": store.view(owner, thread)}
+        raise RuntimeError(error) from exc
     return {**answer, "watch": store.view(owner, thread)} if "threadID" in args else answer

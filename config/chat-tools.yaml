@@ -1,0 +1,10 @@
+# Execution resources and feature rollout are separate from user authorization.
+# A required entitlement must be supplied by a trusted authorization source.
+desktop:
+  execution_backend: local
+  enabled_features: [video_ingestion, parse_management]
+  required_entitlements: {}
+server:
+  execution_backend: disabled
+  enabled_features: []
+  required_entitlements: {}

@@ -931,7 +931,7 @@ class Workspace(QObject):
     def openLibraryConversation(self, selected):
         self.leaveWatch()
         self._watch_video = "@library"
-        self._chat_scope = [item["id"] for item in self.series if not selected or item["id"] in selected]
+        self._chat_scope = [item["id"] for item in self.series if item["id"] in selected] if selected else []
         self.selectWatchThread(None, False)
 
     @Slot()
@@ -1014,7 +1014,8 @@ class Workspace(QObject):
         self._set("watchBusy", True)
 
         def answer():
-            from server.desktop.watch_history import watch_stages, watch_updates
+            from server.desktop.watch_history import watch_cancellation, watch_stages, watch_updates
+            cancellation_token = watch_cancellation.set(control.cancellation)
             stage_token = watch_stages.set(lambda phase: self._watch_stage.emit(generation, phase))
             token = watch_updates.set(lambda text: self._watch_delta.emit(generation, text))
             try:
@@ -1028,6 +1029,7 @@ class Workspace(QObject):
             finally:
                 watch_updates.reset(token)
                 watch_stages.reset(stage_token)
+                watch_cancellation.reset(cancellation_token)
 
         def answered(result, failure):
             if generation != self._watch_generation:

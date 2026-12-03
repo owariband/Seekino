@@ -298,6 +298,11 @@ class DesktopLibrary:
 
     @_while_open
     def open_result(self, source_ref: str) -> PlaybackRange:
+        if isinstance(source_ref, str) and source_ref.startswith("chat."):
+            evidence, start, end = self.watch_history.resolve_clip(source_ref, self._video.persistence)
+            original = self._video.media.get_original(evidence.video_id, tenant_id=DEFAULT_LOCAL_TENANT_ID, video=evidence)
+            return PlaybackRange(original.path, start, end, evidence.duration_seconds,
+                                 evidence.video_id, evidence.series_id, evidence.window_summary)
         ref = EvidenceRef.decode(source_ref)
         evidence = ref.resolve(self._video.persistence, tenant_id=DEFAULT_LOCAL_TENANT_ID)
         event = evidence.all_time_events[ref.timeline_index]
@@ -362,6 +367,7 @@ def open_library(library_root: Path | str, *, gateway_config=None, gateway_envir
             start_with_deferred_uploads(database.session_factory, video.uploads, consumer.start)
         from .watch_history import WatchHistory
         watch_history = WatchHistory(database.session_factory, artifacts, images)
+        cleanup.callback(watch_history.close)
         watch_history.recover()
         return DesktopLibrary(video, cleanup.pop_all(), consumer, artifacts=artifacts,
                               sessions=database.session_factory, watch_history=watch_history)

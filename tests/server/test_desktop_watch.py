@@ -110,10 +110,25 @@ def test_persist_images_turns_and_recover_interrupted_answer(tmp_path, monkeypat
     received = []
 
     def reply(_transport, request):
-        parts = json.loads(request.content)["messages"][-1]["content"]
-        received.append(parts)
-        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant",
-                              "content": '{"answer":"红色画面与蓝色附件。"}'}}]})
+        payload = json.loads(request.content)
+        messages = payload["messages"]
+        received.append(messages)
+        if len(received) == 1:
+            response = {"choices": [{"message": {"role": "assistant", "content": "",
+                "tool_calls": [{"id": "frame-1", "type": "function", "function": {
+                    "name": "get_video_frame", "arguments": json.dumps({"timestamp_ms": 300})}}]}}]}
+        else:
+            response = {"choices": [{"message": {"role": "assistant", "content": "红色画面与蓝色附件。"}}]}
+        if payload.get("stream"):
+            message = response["choices"][0]["message"]
+            for index, tool in enumerate(message.get("tool_calls", [])):
+                tool["index"] = index
+            def packet(delta, reason=None):
+                return "data: " + json.dumps(dict(id="test", model="vision", created=0,
+                    object="chat.completion.chunk", choices=[dict(index=0, delta=delta, finish_reason=reason)])) + "\n\n"
+            body = packet(message) + packet({}, "tool_calls" if message.get("tool_calls") else "stop") + "data: [DONE]\n\n"
+            return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=body.encode())
+        return httpx.Response(200, json=response)
 
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", reply)
     app = Application(root, {})
@@ -127,10 +142,14 @@ def test_persist_images_turns_and_recover_interrupted_answer(tmp_path, monkeypat
                     attachmentPath=str(image))
         initial = app.call("askWatch", turn)["watch"]
         assert len(initial["messages"]) == 2 and initial["messages"][0]["attachments"][0]["previewUrl"].startswith("file:")
-        assert sum(part["type"] == "image_url" for part in received[0]) == 2
+        assert not initial["messages"][-1]["failed"]
+        # The shared Supervisor first sees the attachment, then requests the frozen source frame.
+        image_parts = [part for row in received[1] if isinstance(row["content"], list)
+                       for part in row["content"] if part["type"] == "image_url"]
+        assert len(image_parts) == 2
         thread = initial["threadID"]
         result = app.call("askWatch", turn | {"question": "上一轮说了什么？", "attachmentPath": "", "threadID": thread})
-        assert len(result["watch"]["messages"]) == 4 and "蓝色附件" in received[1][0]["text"]
+        assert len(result["watch"]["messages"]) == 4 and "蓝色附件" in json.dumps(received[-1], ensure_ascii=False)
         with pytest.raises(ValueError, match="不属于当前视频"):
             app.call("watchHistory", {"videoID": second, "threadID": thread})
         app.library.watch_history.start(video, [series], thread, "未完成", 600, "", "", "vision")
