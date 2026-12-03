@@ -27,6 +27,7 @@
 
 | 记录 | 原问题编号 |
 |---|---|
+| [2026-12-02：桌面入口缺少共享 Supervisor 接线，视频工具方案重复了 Agent 编排](#devlog-chat-shared-supervisor-20261202) | CHAT-INGEST-01 · PR #194 |
 | [2026-11-25　桌面向量模型依赖外部服务，本机检索还要另外配置端点](#devlog-desktop-local-embedding-20261125) | DESKTOP-EMBED-01 · PR #191 |
 | [2026-11-24：按系列覆盖进度和临时对话让用户找不回原片位置](#devlog-native-workflows-20261124) | DESKTOP-APP-01 · PR #186 |
 | [2026-11-23：验证宿主缺少连续音画和安装入口，桌面用户还不能回看片段](#devlog-macos-desktop-app-20261123) | DESKTOP-APP-01 · PR #184 |
@@ -203,6 +204,31 @@
 | [日期未明确（2026-10-23归档）：当前播放窗口的按需理解与复用](#devlog-history-60) | 独立实验/设计 |
 
 </details>
+
+<a id="devlog-chat-shared-supervisor-20261202"></a>
+## 2026-12-02：桌面入口缺少共享 Supervisor 接线，视频工具方案重复了 Agent 编排
+
+### 问题与现状
+
+Chat 的目标是从查找资料一路完成视频下载、导入和解析控制，首个验收来源是 Bilibili。Desktop 与 Cloud 已共享业务代码，但 Desktop 的 Chat 入口还没有接到现有 Supervisor 全流程。前稿先把 Server 环境作为验证起点，又把 Desktop 改为另一套 Agent 循环，会使提示、上下文、工具选择和会话行为分叉，也让桌面需求无端依赖 MySQL／ES 验证环境。
+
+### 方案候选
+
+Server 优先和 Desktop 独立 Agent 两个方向均放弃。采用同一个 `agent/chat/supervisor.py` 和模型编排实现，把现有 Server 装配中可共用的部分提取出来，Desktop 注入本地存储、检索、媒体和任务执行能力。另设能力管理模块，统一处理部署策略、用户授权和执行能力的判定，工具注册与调用执行使用同一结果。Cloud 当前关闭自动下载和 Sandbox；收费授权来源仍需接入，不在本需求内另造计费框架。
+
+另一工作区 `feat/chat-video-url-import` 已有未提交的下载与 UI 工作，也含 `library_agent` 独立循环。后续只考虑复用其执行服务和 UI，先在 TRD 与 PR 明确依赖和合并范围，不把该工作区的实现当成本 PR 成果。统一编排仍需要处理 Desktop 会话确认／丢弃、帧读取、检索结果与原生 UI 的数据适配，不能只加工具名称就算完成。
+
+### 方案验证
+
+本轮核对的是源码依赖。[SupervisorRuntime](../../agent/chat/supervisor.py) 接收 runtime、model 和 web search 等对象，构造不要求数据库，空资料库也可进入对话。[DeepAgents](../../gateway/agent_model/deepagents.py) 默认使用 `InMemorySaver`；其 `StateBackend` 是进程内虚拟工作区，不代表已经具备外部 Sandbox。[Desktop runtime](../../server/desktop/runtime.py) 已通过 `build_video_services` 组装业务服务，[观看历史](../../server/desktop/watch_history.py) 使用 SQLite 的 `AgentRepository`。这些证据支持共享 Supervisor 的方向，尚不能证明入口、模型和新工具已经接通。
+
+待验收内容包括：Desktop 实际入口进入同一 Supervisor；按能力策略隐藏并拒绝未开放工具；使用真实 Bilibili 素材完成下载、导入、解析与状态控制；保留会话确认、重开恢复及原片引用；Cloud 原有 Chat 行为不回退。此前 Server 或独立 Agent 方案的测试不能替代这些验收。[主设计](../design/03-product-reassessment/chat-video-ingestion-trd.md) · [问题分析](problems.md#chat-ingest-01) · [PR #194](https://github.com/owariband/Seekino/pull/194)
+
+### 指标对比
+
+本次调整影响的是两端 Chat 的编排维护和桌面功能的接入路径，因此先核对是否共用 Supervisor、是否引入额外基础设施、工具开放判定是否一致，以及真实流程能否完成。源码审计确认现有 Supervisor 不以 MySQL／ES 为构造前提，Desktop 也已有本地业务与会话存储；新方案的共享装配、能力模块和入口接线尚未实现。端到端用时、token、下载成功率、解析效果和模型费用均未测，不报告改善比例。
+
+采用这一方向可以避免继续维护第二套 Agent，但实际减少了多少重复、是否保留了两端行为，要由实现和回归证明。本轮仅纠正设计和验收口径，视频获取闭环仍未交付；下一步依据同一 TRD 完成共享接线与真实验证，当前状态统一见[工作台 CHAT-INGEST-01](workbench.html)。
 
 <a id="devlog-desktop-local-embedding-20261125"></a>
 ## 2026-11-25　桌面向量模型依赖外部服务，本机检索还要另外配置端点

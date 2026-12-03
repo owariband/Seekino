@@ -3009,3 +3009,14 @@ micrograd v5 共 146 块，整集 90 分 04.884 秒。调度反复锁取候选�
 2026-11-25。0.2.19 的「向量嵌入」要求选择一个服务连接。希望在自己电脑完成向量检索的人还需安装、启动并维护推理端点。资料库会固定编码模型，切换来源还可能让新问题与原有视频使用不同的向量空间。
 
 验收覆盖两个入口。旧 API 配置升级后能继续解析和搜索。选择本机模型后能在应用里下载并校验 Qwen3，重开后继续使用同一份权重；缺少权重时仍可播放，重新下载后恢复处理。最终用安装包从真实视频走到索引、描述搜索及命中回看，并观察是否启动推理子进程。[设计与验收](../design/03-product-reassessment/desktop-local-embedding-trd.md) · [决策记录](devlog.md#devlog-desktop-local-embedding-20261125) · [工作台](workbench.html)
+
+<a id="chat-ingest-01"></a>
+### CHAT-INGEST-01　桌面对话缺少共享 Supervisor 接线，视频获取与解析控制无法在同一 Agent 中完成
+
+2026-12-02。12 月 1 日提出的目标是让 Chat 自己查资料、下载视频、导入资料库，并启动、监控和控制解析，优先验收 Bilibili。Desktop 与 Cloud 应共用 `agent/chat/supervisor.py`；工具是否开放需要统一管理，Cloud 暂不提供自动下载与 Sandbox，后续收费能力的授权来源尚待接入。
+
+前稿把 Server Chat 和 MySQL／ES 环境当作先决条件，随后又提出 Desktop 独立 Agent，均偏离共享编排的要求。源码表明 `SupervisorRuntime` 构造不要求数据库，DeepAgents 默认使用 `InMemorySaver`；Desktop 已有 `VideoServices` 和基于 SQLite 的 `AgentRepository`。共享 Chat 需要补齐装配、会话、媒体和输出适配，不能仅由这些基础组件存在就判定入口已经接通，也不需要为此新增数据库服务或迁移。
+
+方案收敛为同一 Supervisor、模型调用和工具编排，以及统一的能力管理模块。部署策略、可信授权与实际执行能力共同决定可用工具；注册工具和实际执行都要遵守同一判定。另一工作区 `feat/chat-video-url-import` 的未提交代码含独立 `library_agent` 循环，不能直接纳入本方案；可复用的下载执行服务和 UI 需先厘清依赖、提交与合并边界。
+
+验收须从 Desktop 实际 Chat 入口走到同一 Supervisor，在空资料库完成 Bilibili 查找、下载、导入、解析启动和状态控制，并验证重开后的会话和任务恢复、来源引用以及 Cloud 禁用边界。本轮只有源码核对和设计调整；此前错误方案的测试不计作共享架构验收。[主设计](../design/03-product-reassessment/chat-video-ingestion-trd.md) · [决策记录](devlog.md#devlog-chat-shared-supervisor-20261202) · [工作台](workbench.html) · [PR #194](https://github.com/owariband/Seekino/pull/194)
