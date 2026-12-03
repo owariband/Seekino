@@ -217,6 +217,14 @@ class Application:
     def call(self, action, args):
         library = self.library
         match action:
+            case "chatActivity":
+                # A status refresh must never create the optional Chat executor.
+                with self._chat_execution_lock:
+                    execution = self._chat_execution
+                    downloads = execution.downloads if execution is not None else None
+                    return {"downloadsActive": downloads is not None and any(
+                        row["state"] not in {"IMPORTED", "FAILED", "CANCELLED"} for row in downloads.list()
+                    )}
             case "episodeTimeline":
                 return library.episode_timeline(args["videoID"])
             case "episodeInterpret":

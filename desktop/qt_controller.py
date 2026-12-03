@@ -66,6 +66,8 @@ def _videos(series_id):
 
 
 def _snapshot(loaded):
+    # Read activity first: terminal downloads have already committed their import.
+    downloads_active = _request("chatActivity")["downloadsActive"]
     series, jobs = _pages("seriesList"), _pages("tasks")
     for item in series:
         item["cover"] = _cover(item)
@@ -74,7 +76,7 @@ def _snapshot(loaded):
     for job in jobs:
         job["label"] = "已暂停" if job["paused"] else titles.get(job["status"], job["status"])
     children = {row["id"]: _videos(row["id"]) for row in series if row["id"] in loaded}
-    return series, jobs, children
+    return series, jobs, children, downloads_active
 
 
 def _state_property(qt_type, key, signal):
@@ -205,6 +207,7 @@ class Workspace(QObject):
         self._watch_future = None
         self._watch_control = None
         self._watch_threads = {}
+        self._chat_downloads_active = False
         self._requests = ThreadPoolExecutor(1, thread_name_prefix="SeekinoLibrary")
         self._transfer = ThreadPoolExecutor(1, thread_name_prefix="SeekinoImport")
         self._queries = ThreadPoolExecutor(1, thread_name_prefix="SeekinoSearch")
@@ -302,7 +305,8 @@ class Workspace(QObject):
         def opened(value, error):
             self._starting = False
             if not error:
-                settings, warning, (series, jobs, children) = value
+                settings, warning, (series, jobs, children, downloads_active) = value
+                self._chat_downloads_active = downloads_active
                 self._update_models(settings)
                 self._set("series", series)
                 self._set("jobs", jobs)
@@ -345,7 +349,8 @@ class Workspace(QObject):
         def refreshed(value, error):
             self._set("refreshing", False)
             if not error:
-                series, jobs, children = value
+                series, jobs, children, downloads_active = value
+                self._chat_downloads_active = downloads_active
                 valid = {row["id"] for row in series}
                 self._loaded.intersection_update(valid)
                 self._set("series", series)
@@ -362,7 +367,8 @@ class Workspace(QObject):
 
     def _poll_jobs(self):
         active = {"PENDING", "PREPARING", "PARSING", "INDEXING"}
-        if not self.refreshing and any(j["latest"] and not j["paused"] and j["status"] in active for j in self.jobs):
+        if not self.refreshing and (self.watchBusy or self._chat_downloads_active
+                or any(j["latest"] and not j["paused"] and j["status"] in active for j in self.jobs)):
             self.refresh()
 
     def _poll_transfer(self):
@@ -1032,6 +1038,8 @@ class Workspace(QObject):
                 watch_cancellation.reset(cancellation_token)
 
         def answered(result, failure):
+            # Accepted downloads outlive a stopped turn or a closed Chat panel.
+            self.refresh()
             if generation != self._watch_generation:
                 return
             self._watch_future = None

@@ -395,6 +395,10 @@ def test_watch_discards_old_video_completions_and_restores_conversation(tmp_path
     calls = []
 
     def request(action, **args):
+        if action == "chatActivity":
+            return {"downloadsActive": False}
+        if action in {"seriesList", "tasks"}:
+            return []
         if action == "openVideo":
             return dict(video_id=args["videoID"], series_id="series", start_ms=0, end_ms=5000,
                         duration_ms=5000, description="", path="/fixture")
