@@ -6282,12 +6282,12 @@ dialog::backdrop{background:rgba(20,20,19,.28)}
    "title": "共享 Supervisor 接入视频获取与解析控制",
    "category": "chat",
    "type": "requirement",
-   "status": "progressing",
+   "status": "done",
    "priority": "unset",
    "description": "Desktop 与 Cloud 共用 agent/chat/supervisor.py，通过统一装配和能力管理接入工具。先在 Desktop 验收 Bilibili 查找、下载、导入与解析控制；Cloud 暂不开放自动下载与 Sandbox，收费授权来源待接入。",
-   "next": "完成共享装配、能力管理和 Desktop 入口适配；明确 feat/chat-video-url-import 执行服务与 UI 的依赖和合并范围，再进行真实 Bilibili 与 Cloud 禁用边界验收。",
-   "verification": "2026-12-02 完成源码审计和设计纠偏：Supervisor 构造不要求 MySQL／ES，DeepAgents 默认使用 InMemorySaver，Desktop 已有 VideoServices 与 SQLite AgentRepository。新方案尚未完成实现接线、真实模型与视频验收；此前被放弃方案的测试不计为本方案验收。",
-   "updatedAt": "2026-12-02",
+   "next": "PR #194 待审查合并；Windows、签名安装包与80秒默认推理配置复验另行安排。",
+   "verification": "2026-12-03 共享 Supervisor 与统一工具校验已接通，Cloud无下载执行器。真实9.199秒Bilibili样本搜索至来源卡83.462秒，57.473秒解析索引完成；Schema修复后同Pro解析两猫正确，Qt来源点击/解码85→256ms通过。83项Desktop、297项共享/Cloud、59项最新界面/策略、39项恢复、171项Schema回归及2项最终全流程通过，各组有交集。",
+   "updatedAt": "2026-12-03",
    "tags": [
     "Desktop",
     "Supervisor",
@@ -6317,7 +6317,12 @@ dialog::backdrop{background:rgba(20,20,19,.28)}
     {
      "label": "决策与验证",
      "kind": "source",
-     "url": "https://github.com/owariband/Seekino/blob/feat/chat-video-ingestion/docs/dev/devlog.md#devlog-chat-shared-supervisor-20261202"
+     "url": "https://github.com/owariband/Seekino/blob/feat/chat-video-ingestion/docs/dev/devlog.md#devlog-chat-ingestion-20261203"
+    },
+    {
+     "label": "真实验收与截图",
+     "kind": "source",
+     "url": "https://github.com/owariband/Seekino/blob/feat/chat-video-ingestion/docs/report/server/desktop/chat-video-ingestion-2026-12-03.md"
     }
    ]
   }

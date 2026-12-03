@@ -3020,3 +3020,5 @@ micrograd v5 共 146 块，整集 90 分 04.884 秒。调度反复锁取候选�
 方案收敛为同一 Supervisor、模型调用和工具编排，以及统一的能力管理模块。部署策略、可信授权与实际执行能力共同决定可用工具；注册工具和实际执行都要遵守同一判定。另一工作区 `feat/chat-video-url-import` 的未提交代码含独立 `library_agent` 循环，不能直接纳入本方案；可复用的下载执行服务和 UI 需先厘清依赖、提交与合并边界。
 
 验收须从 Desktop 实际 Chat 入口走到同一 Supervisor，在空资料库完成 Bilibili 查找、下载、导入、解析启动和状态控制，并验证重开后的会话和任务恢复、来源引用以及 Cloud 禁用边界。本轮只有源码核对和设计调整；此前错误方案的测试不计作共享架构验收。[主设计](../design/03-product-reassessment/chat-video-ingestion-trd.md) · [决策记录](devlog.md#devlog-chat-shared-supervisor-20261202) · [工作台](workbench.html) · [PR #194](https://github.com/owariband/Seekino/pull/194)
+
+2026-12-03 补充：`askLibrary` 与 `askWatch` 已接入共享 Supervisor；统一注册和执行模块检查功能、服务、权限及素材范围，Cloud 无下载执行器。真实验收暴露 Ark 流式身份、空库刷新、过期上传重试与严格输出语法使文本退化为单字符的问题，均已修复。最终公开 Bilibili 9.199 秒样本从搜索、下载、导入到解析索引、检索来源卡共 83.462 秒，原生 Qt 重开后点击来源并解码播放通过，解析中的两只猫与原片一致。验收使用显式 Pro none 与 embedding 251215；80 秒原配置失败、Windows 与安装包发布不算已通过。详细对照、测试及脱敏证据见[报告](../report/server/desktop/chat-video-ingestion-2026-12-03.md)，当前需求状态以工作台为准。
