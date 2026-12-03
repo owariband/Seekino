@@ -33,6 +33,7 @@ def downloaded(url, directory, check, progress, maximum_bytes):
     (URL, URL), ("BV1nx411u79K", URL),
     (URL + "/?p=2&spm_id_from=333.337.search-card.all.click", URL + "?p=2"),
     ("https://m.bilibili.com/video/av123", "https://www.bilibili.com/video/av123"),
+    ("https://www.bilibili.com/en/video/BV1Cc411i7yS/", "https://www.bilibili.com/video/BV1Cc411i7yS"),
 ])
 def test_single_source_normalization(value, expected):
     assert bilibili_video_url(value) == expected

@@ -36,7 +36,7 @@ def bilibili_video_url(value: str) -> str:
                  and parts.username is None and parts.password is None and parts.port in {None, 443})
     except ValueError:
         valid = False
-    match = re.fullmatch(r"/video/(BV[0-9A-Za-z]{10}|av[0-9]{1,20})/?", parts.path) if valid else None
+    match = re.fullmatch(r"/(?:en/)?video/(BV[0-9A-Za-z]{10}|av[0-9]{1,20})/?", parts.path) if valid else None
     if not match:
         raise ValueError("目前仅支持 Bilibili 单视频链接；请使用 bilibili.com/video/BV… 地址。")
     pages = parse_qs(parts.query).get("p", [])
