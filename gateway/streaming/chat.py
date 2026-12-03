@@ -138,11 +138,13 @@ def _iter_chat_chunks(
                 check()
                 if first_sse_deadline is not None:
                     first_sse_deadline.received()
-                if not isinstance(chunk, ChatCompletionChunk):
-                    try:
-                        chunk = ChatCompletionChunk.model_validate(chunk.model_dump())
-                    except (AttributeError, TypeError, ValueError) as error:
-                        raise ModelFailureError("Chat completion stream returned an invalid delta") from error
+                try:
+                    # Compatible SDKs include null tool identity fields on later
+                    # argument fragments. They mean no update, not replacing the
+                    # previous function type/ID in OpenAI's delta accumulator.
+                    chunk = ChatCompletionChunk.model_validate(chunk.model_dump(exclude_none=True))
+                except (AttributeError, TypeError, ValueError) as error:
+                    raise ModelFailureError("Chat completion stream returned an invalid delta") from error
                 usage_call.capture_response(chunk, include_usage=chunk.usage is not None)
                 record_model_event("sse", chunk)
                 for choice in chunk.choices:
