@@ -125,6 +125,11 @@ class VideoDownloads:
         with self._lock:
             return self._task(task_id).receipt()
 
+    def list(self) -> list[dict]:
+        """Recover accepted tasks after a Chat cancellation lost its tool receipt."""
+        with self._lock:
+            return [task.receipt() for task in self._tasks.values()]
+
     def _task(self, task_id: str) -> _Download:
         try:
             return self._tasks[task_id]

@@ -101,6 +101,46 @@ def test_import_failure_retains_download_and_retry_key(tmp_path):
         service.close()
 
 
+def test_postcommit_exception_retry_reuses_committed_receipt(tmp_path):
+    committed, calls = {}, []
+
+    def import_video(path, series, episode, *, idempotency_key):
+        calls.append(idempotency_key)
+        if idempotency_key not in committed:
+            committed[idempotency_key] = {"videoID": "same-video", "videoParseTaskID": "same-task"}
+            raise RuntimeError("connection lost after commit")
+        return committed[idempotency_key]
+
+    service = VideoDownloads(tmp_path, import_video, lambda s: None, downloader=downloaded)
+    try:
+        task = service.start(URL, "s")
+        wait(service, task, "FAILED")
+        service.retry(task["task_id"])
+        result = wait(service, task, "IMPORTED")
+        assert (result["video_id"], result["parse_task_id"]) == ("same-video", "same-task")
+        assert len(committed) == 1 and calls[0] == calls[1]
+    finally:
+        service.close()
+
+
+def test_list_recovers_lost_task_receipts_without_exposing_mutable_state(tmp_path):
+    def fail_import(*args, **kwargs):
+        raise ValueError("configuration")
+
+    service = VideoDownloads(tmp_path, fail_import, lambda s: None, downloader=downloaded)
+    try:
+        task = service.start(URL, "s")
+        wait(service, task, "FAILED")
+        receipts = service.list()
+        assert [receipt["task_id"] for receipt in receipts] == [task["task_id"]]
+        receipts[0]["error"]["message"] = "mutated"
+        receipts[0]["state"] = "IMPORTED"
+        assert service.get(task["task_id"])["state"] == "FAILED"
+        assert service.get(task["task_id"])["error"]["message"] != "mutated"
+    finally:
+        service.close()
+
+
 def test_cancel_active_download_never_imports_then_retry(tmp_path):
     started, calls = Event(), []
     attempts = 0
