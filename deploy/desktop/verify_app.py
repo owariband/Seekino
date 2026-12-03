@@ -75,6 +75,9 @@ def verify_watch(app, library):
     import httpx
     from server.desktop.app import dispatch
 
+    assert (resources / "config/chat-tools.yaml").is_file()
+    model_calls = []
+
     def request(action, **args):
         reply = json.loads(dispatch(json.dumps({"action": action, "args": args})))
         if "error" in reply:
@@ -85,11 +88,23 @@ def verify_watch(app, library):
         assert req.url.host == "localhost" and req.url.path == "/v1/chat/completions"
         payload = json.loads(req.content)
         assert payload["model"] == "qa-vision"
-        assert any(part.get("type") == "image_url" and part["image_url"]["url"].startswith("data:image/")
-                   for msg in payload["messages"] for part in msg["content"] if isinstance(part, dict))
+        has_frame = any(part.get("type") == "image_url" and part["image_url"]["url"].startswith("data:image/")
+                        for msg in payload["messages"] if isinstance(msg.get("content"), list)
+                        for part in msg["content"] if isinstance(part, dict))
+        model_calls.append(has_frame)
+        if not has_frame:
+            assert len(model_calls) == 1, "get_video_frame did not return a source frame"
+            assert "get_video_frame" in {tool["function"]["name"] for tool in payload["tools"]}
+            message = {"role": "assistant", "content": None, "tool_calls": [{
+                "id": "source-frame", "type": "function", "function": {
+                    "name": "get_video_frame", "arguments": json.dumps({"timestamp_ms": 500}),
+                },
+            }]}
+        else:
+            message = {"role": "assistant", "content": "frame received"}
         return httpx.Response(200, json={"id": "local", "created": 0, "model": "qa-vision",
-                              "object": "chat.completion", "choices": [{"index": 0, "finish_reason": "stop",
-                              "message": {"role": "assistant", "content": '{"answer":"frame received"}'}}]})
+                              "object": "chat.completion", "choices": [{"index": 0,
+                              "finish_reason": "stop" if has_frame else "tool_calls", "message": message}]})
 
     httpx.HTTPTransport.handle_request = fixed_reply
     request("open", root=str(library))
@@ -102,6 +117,7 @@ def verify_watch(app, library):
         answer = request("askWatch", videoID=series["firstVideoID"], seriesID=series["id"],
                          positionMs=500, question="What is in the frame?", history=[])
         assert answer == {"text": "frame received", "positionMs": 500}, answer
+        assert model_calls == [False, True], model_calls
     finally:
         request("close")
     print("packaged watch model, source frame and HTTP contract: passed", flush=True)

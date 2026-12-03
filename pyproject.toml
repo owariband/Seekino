@@ -66,6 +66,9 @@ desktop = [
     "pyyaml>=6.0,<7",
     "sqlalchemy>=2.0,<2.1",
     "sqlite-vec==0.1.6",
+    "deepagents==0.7.23",
+    "ddgs>=9.16,<10",
+    "yt-dlp==2026.11.23",
 ]
 dev = [
     "pytest>=8.0,<10",

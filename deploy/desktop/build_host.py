@@ -24,15 +24,9 @@ def copy_business_files(resources: Path) -> None:
             rel = src.relative_to(ROOT)
             if not src.is_file() or (src.suffix != ".py" and rel.as_posix() not in {
                 "agent/video_parse_v2/edit_reference_pick.txt", "agent/video_parse_v2/edit_reference_refine.txt",
-            }):
+            } and not (rel.parts[:2] == ("agent", "chat") and src.name == "SKILL.md")):
                 continue
             if rel.as_posix() in {"server/main.py", "server/cli.py", "server/bootstrap.py"}:
-                continue
-            if rel.parts[:2] == ("agent", "chat") and rel.as_posix() not in {
-                "agent/chat/__init__.py", "agent/chat/common/__init__.py", "agent/chat/common/errors.py",
-                "agent/chat/common/state.py",
-                "agent/chat/video_search/__init__.py", "agent/chat/video_search/frame_evidence.py",
-            }:
                 continue
             if rel.parts[:2] in {
                 ("gateway", "bridge"), ("gateway", "codex"), ("gateway", "claude_code"),
@@ -46,6 +40,7 @@ def copy_business_files(resources: Path) -> None:
     config.mkdir()
     (config / "storage.yaml").write_text(yaml.safe_dump({"desktop": desktop_storage().model_dump()}), encoding="utf-8")
     shutil.copy2(ROOT / "config/model-pricing.yaml", config)
+    shutil.copy2(ROOT / "config/chat-tools.yaml", config)
     models = Path("deploy/cloud/models.example.yaml")
     (resources / models.parent).mkdir(parents=True)
     shutil.copy2(ROOT / models, resources / models)
