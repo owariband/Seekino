@@ -108,3 +108,32 @@ def test_personal_stream_rejects_incomplete_turn():
     with httpx.Client(transport=httpx.MockTransport(lambda request: response)) as client:
         with pytest.raises(PersonalModelRequestError):
             _model(client)._generate([HumanMessage("Look")])
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_personal_supervisor_preserves_default_json_transport_with_explicit_stream_option(monkeypatch, stream):
+    from gateway.agent_model.deepagents import DeepAgentSessionStore
+    from gateway.personal_models import build_personal_supervisor
+
+    def provider(request):
+        payload = json.loads(request.content)
+        assert bool(payload.get("stream")) is stream
+        if stream:
+            return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                                  content=_event({"role": "assistant", "content": "ready"}) + _event({}, "stop"))
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "ready"}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(provider))
+    monkeypatch.setattr("gateway.personal_models.personal_http_client", lambda *a, **kw: client)
+    sessions = DeepAgentSessionStore()
+    target = PersonalModelTarget("openai_chat", "https://selected.example/v1", "chosen", SecretStr(""), True)
+    model = build_personal_supervisor(
+        target, session_store=sessions, request_timeout_seconds=5, max_output_tokens=200,
+        max_input_chars=4096, context_window_policy=None, total_timeout_enabled=True, allow_local=False,
+        **({"stream": True} if stream else {}),
+    )
+    try:
+        assert model._chat_model._generate([HumanMessage("Look")]).generations[0].text == "ready"
+    finally:
+        model.close()
+        sessions.close()
