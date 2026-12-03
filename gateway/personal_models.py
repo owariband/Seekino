@@ -34,7 +34,7 @@ def build_personal_supervisor(target: PersonalModelTarget, *, session_store: Dee
             session_store=session_store, model=target.model_id, provider_name=target.protocol,
             request_timeout_seconds=request_timeout_seconds, max_input_chars=max_input_chars,
             context_window_policy=context_window_policy, total_timeout_enabled=total_timeout_enabled,
-            supports_vision_input=target.supports_vision, chat_model=_PersonalChatModel(target, http, max_output_tokens),
+            supports_vision_input=target.supports_vision, chat_model=_PersonalChatModel(target, http, max_output_tokens, stream=True),
         )
     except BaseException:
         http.close()

@@ -87,7 +87,7 @@ def verify_watch(app, library):
     def fixed_reply(transport, req):
         assert req.url.host == "localhost" and req.url.path == "/v1/chat/completions"
         payload = json.loads(req.content)
-        assert payload["model"] == "qa-vision"
+        assert payload["model"] == "qa-vision" and payload["stream"] is True
         has_frame = any(part.get("type") == "image_url" and part["image_url"]["url"].startswith("data:image/")
                         for msg in payload["messages"] if isinstance(msg.get("content"), list)
                         for part in msg["content"] if isinstance(part, dict))
@@ -96,15 +96,18 @@ def verify_watch(app, library):
             assert len(model_calls) == 1, "get_video_frame did not return a source frame"
             assert "get_video_frame" in {tool["function"]["name"] for tool in payload["tools"]}
             message = {"role": "assistant", "content": None, "tool_calls": [{
-                "id": "source-frame", "type": "function", "function": {
+                "index": 0, "id": "source-frame", "type": "function", "function": {
                     "name": "get_video_frame", "arguments": json.dumps({"timestamp_ms": 500}),
                 },
             }]}
         else:
             message = {"role": "assistant", "content": "frame received"}
-        return httpx.Response(200, json={"id": "local", "created": 0, "model": "qa-vision",
-                              "object": "chat.completion", "choices": [{"index": 0,
-                              "finish_reason": "stop" if has_frame else "tool_calls", "message": message}]})
+        def event(delta, finish=None):
+            data = {"id": "local", "created": 0, "model": "qa-vision", "object": "chat.completion.chunk",
+                    "choices": [{"index": 0, "finish_reason": finish, "delta": delta}]}
+            return "data: " + json.dumps(data) + "\n\n"
+        content = event(message) + event({}, "stop" if has_frame else "tool_calls") + "data: [DONE]\n\n"
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=content)
 
     httpx.HTTPTransport.handle_request = fixed_reply
     request("open", root=str(library))
