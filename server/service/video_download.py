@@ -18,9 +18,10 @@ from uuid import uuid4
 
 
 class DownloadFailure(ValueError):
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, *, retryable: bool = True):
         super().__init__(message)
         self.code = code
+        self.retryable = retryable
 
 
 def bilibili_video_url(value: str) -> str:
@@ -152,6 +153,8 @@ class VideoDownloads:
             if self._closed:
                 raise ValueError("下载服务已关闭。")
             if task.state in {"FAILED", "CANCELLED"}:
+                if task.error and task.error.get("retryable") is False:
+                    raise DownloadFailure(task.error["code"], task.error["message"], retryable=False)
                 self._validate_series(task.series_id)
                 task.cancel = Event()
                 task.state, task.error, task.progress = "QUEUED", None, 0.
@@ -225,7 +228,8 @@ class VideoDownloads:
                     code, message = "IMPORT_FAILED", "视频已下载，但导入未完成。请检查素材库和解析配置后重试。"
                 else:
                     code, message = "DOWNLOAD_FAILED", "视频下载失败，请检查链接和网络后重试。"
-                task.error = {"code": code, "message": message}
+                task.error = {"code": code, "message": message,
+                              "retryable": exc.retryable if isinstance(exc, DownloadFailure) else True}
                 task.state = "CANCELLED" if task.cancel.is_set() else "FAILED"
         finally:
             if task.downloaded is None:

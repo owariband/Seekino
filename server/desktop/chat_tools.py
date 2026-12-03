@@ -55,6 +55,7 @@ class DesktopChatTools:
         return self.registry.tools(context, maximum_result_bytes=self._maximum_result_bytes)
 
     def _import(self, path, series_id, episode, *, idempotency_key):
+        from .runtime import LocalImportExpiredError
         # A retry after import committed must reuse the exact series and episode.
         with self._lock:
             if idempotency_key not in self._destinations:
@@ -64,10 +65,17 @@ class DesktopChatTools:
             destination, order = self._destinations[idempotency_key]
             if destination != series_id:
                 raise ValueError("下载任务的导入目标已变化。")
-            result = self.application.import_local(
-                {"path": str(path), "seriesID": destination, "episode": order},
-                idempotency_key=idempotency_key,
-            )
+            try:
+                result = self.application.import_local(
+                    {"path": str(path), "seriesID": destination, "episode": order},
+                    idempotency_key=idempotency_key,
+                )
+            except LocalImportExpiredError as error:
+                from server.service.video_download import DownloadFailure
+                raise DownloadFailure(
+                    "IMPORT_EXPIRED", "原导入会话已过期或已取消，不能继续重试。请先核对素材库，重新打开应用后再发起下载。",
+                    retryable=False,
+                ) from error
         return {"video_id": result["videoID"], "parse_task_id": result["parseTaskID"]}
 
     def list_series(self, offset, context):

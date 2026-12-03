@@ -37,6 +37,10 @@ from ..video_services import VideoServices, build_video_consumer, build_video_se
 from .database import open_desktop_database
 
 
+class LocalImportExpiredError(ValueError):
+    """The retained upload key belongs to a transfer that cannot be resumed."""
+
+
 @dataclass(frozen=True, slots=True)
 class PlaybackRange:
     path: Path
@@ -225,6 +229,8 @@ class DesktopLibrary:
                 media_type=media_type, total_size_bytes=size, idempotency_key=idempotency_key,
                 content_sha256=digest,
             )
+            if state.status == "EXPIRED":
+                raise LocalImportExpiredError("导入会话已过期或已取消，请重新发起导入。")
             if state.status != "COMPLETED":
                 detail = uploads.get_detail(state.upload_session_id, tenant_id=DEFAULT_LOCAL_TENANT_ID)
                 transferred = detail.session.uploaded_size_bytes
