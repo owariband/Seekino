@@ -2,6 +2,8 @@
 from threading import Event, Lock
 from time import monotonic
 
+from agent.utils.errors import AgentToolOutputError
+from agent.utils.tool_output import bounded_json
 from server.config.agent import AgentServiceConfig
 from server.config.chat_tools import load_chat_tools
 from server.constants.tenant import DEFAULT_LOCAL_TENANT_ID
@@ -16,6 +18,9 @@ class DesktopChatTools:
     def __init__(self, application):
         self.application = application
         self.config = load_chat_tools("desktop")
+        self._maximum_result_bytes = AgentServiceConfig(
+            **application.profile.config.agent_runtime,
+        ).max_tool_result_bytes
         self._lock = Lock()
         self._destinations = {}
         self.downloads = None
@@ -47,7 +52,7 @@ class DesktopChatTools:
             tenant_id=inputs["tenant_id"], permissions=frozenset(permissions), control=control,
             series_ids=None if whole_library else frozenset(inputs["series_ids"]),
         )
-        return self.registry.tools(context, maximum_result_bytes=AgentServiceConfig().max_tool_result_bytes)
+        return self.registry.tools(context, maximum_result_bytes=self._maximum_result_bytes)
 
     def _import(self, path, series_id, episode, *, idempotency_key):
         # A retry after import committed must reuse the exact series and episode.
@@ -66,12 +71,43 @@ class DesktopChatTools:
         return {"video_id": result["videoID"], "parse_task_id": result["parseTaskID"]}
 
     def list_series(self, offset, context):
-        rows = self.application.library.list_series(offset=offset, limit=50)
-        return {"series": [
-            {"series_id": row.series_id, "name": row.display_name or row.name,
-             "video_count": row.video_count, "ready_count": row.ready_video_count}
-            for row in rows if context.series_ids is None or row.series_id in context.series_ids
-        ], "next_offset": offset + 50 if len(rows) == 50 else None}
+        def project(row):
+            if context.series_ids is None or row.series_id in context.series_ids:
+                return {"series_id": row.series_id, "name": row.display_name or row.name,
+                        "video_count": row.video_count, "ready_count": row.ready_video_count}
+
+        return self._page("series", offset, context,
+                          lambda start: self.application.library.list_series(offset=start, limit=50), project)
+
+    def _page(self, key, offset, context, read, project):
+        # Keep the underlying offsets: filtered records must not shift the next
+        # page past an item omitted because of the UTF-8 result budget.
+        entries = []
+        position = offset
+        while len(entries) < 51:
+            context.control.check()
+            rows = read(position)
+            for index, row in enumerate(rows):
+                context.control.check()
+                item = project(row)
+                if item is not None:
+                    entries.append((position + index, item))
+                    if len(entries) == 51:
+                        break
+            position += len(rows)
+            if len(rows) < 50:
+                break
+        if not entries:
+            return {key: [], "next_offset": None}
+        for count in range(min(50, len(entries)), 0, -1):
+            payload = {key: [item for _, item in entries[:count]],
+                       "next_offset": entries[count][0] if count < len(entries) else None}
+            try:
+                bounded_json(payload, self._maximum_result_bytes)
+            except AgentToolOutputError:
+                continue
+            return payload
+        raise ValueError("单条记录超过当前工具返回大小限制，请在资料库中查看。")
 
     def create_series(self, name, context):
         if context.series_ids is not None:
@@ -99,7 +135,7 @@ class DesktopChatTools:
     def list_downloads(self, offset, context):
         rows = [row for row in self.downloads.list()
                 if context.series_ids is None or row["series_id"] in context.series_ids]
-        return {"downloads": rows[offset:offset + 50], "next_offset": offset + 50 if len(rows) > offset + 50 else None}
+        return self._page("downloads", offset, context, lambda start: rows[start:start + 50], lambda row: row)
 
     @staticmethod
     def _wait(read, result, context, seconds, finished):
@@ -123,13 +159,13 @@ class DesktopChatTools:
 
     def list_parse_tasks(self, offset, context):
         from .app import _job_item
-        rows = self.application.library.list_tasks(offset=offset, limit=50)
-        result = []
-        for row in rows:
+        def project(row):
             series = self.application.library.video(row.task.video_id).series_id
             if context.series_ids is None or series in context.series_ids:
-                result.append(_job_item(row))
-        return {"tasks": result, "next_offset": offset + 50 if len(rows) == 50 else None}
+                return _job_item(row)
+
+        return self._page("tasks", offset, context,
+                          lambda start: self.application.library.list_tasks(offset=start, limit=50), project)
 
     def parse_status(self, task_id, context, wait_seconds=0):
         self._task(task_id, context)
