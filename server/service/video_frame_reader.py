@@ -32,12 +32,13 @@ class VideoFrameReader:
     def __init__(
         self, persistence: VideoParsePersistenceService, artifacts: ArtifactStore,
         get_video: Callable[..., Any] | None = None,
-        *, point_extractor: Callable | None = None,
+        *, point_extractor: Callable | None = None, range_extractor: Callable | None = None,
     ) -> None:
         self._persistence = persistence
         self._artifacts = artifacts
         self._get_video = get_video
         self._point_extractor = point_extractor
+        self._range_extractor = range_extractor
 
     def __call__(
         self, request: FrameReadRequest, cached: FrameInspection | None = None,
@@ -116,7 +117,8 @@ class VideoFrameReader:
                 with tempfile.TemporaryDirectory(prefix="seekino-frame-inspection-") as directory:
                     for index, timestamp in enumerate(timestamps):
                         # Each extraction consumes the same deadline, including prior DB and I/O work.
-                        extracted = extract_video_frames(
+                        extract_range = self._range_extractor or extract_video_frames
+                        extracted = extract_range(
                             source, [timestamp], output_dir=Path(directory) / str(index),
                             max_height=request.max_height, timeout_seconds=remaining(),
                         )

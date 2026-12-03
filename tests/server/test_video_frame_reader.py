@@ -125,6 +125,24 @@ def test_absolute_millisecond_frames_and_durable_manifest(frames):
     assert saved["source_identity"]["source_uri"] == frames.request.evidence.original_source_uri
 
 
+def test_range_extraction_uses_native_adapter_after_source_validation(frames, monkeypatch):
+    from server.service import video_frame_reader
+
+    native_extractor = video_frame_reader.extract_video_frames
+    reader = VideoFrameReader(
+        frames.repository, frames.artifacts, range_extractor=native_extractor,
+    )
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the external extractor must not run in the native host")
+
+    monkeypatch.setattr(video_frame_reader, "extract_video_frames", forbidden)
+    result = reader(frames.request)
+    assert result.payload["frame_count"] == 4
+    assert len(frames.repository.calls) == 1
+    assert len(frames.extracted) == 4
+
+
 def test_cached_frames_revalidate_source_and_write_a_new_inspection(frames):
     first = frames.reader(frames.request)
     second_request = replace(frames.request, inspection_id=uuid4().hex, role="Evaluator", message_id="review")
