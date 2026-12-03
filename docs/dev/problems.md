@@ -3022,3 +3022,14 @@ micrograd v5 共 146 块，整集 90 分 04.884 秒。调度反复锁取候选�
 验收须从 Desktop 实际 Chat 入口走到同一 Supervisor，在空资料库完成 Bilibili 查找、下载、导入、解析启动和状态控制，并验证重开后的会话和任务恢复、来源引用以及 Cloud 禁用边界。本轮只有源码核对和设计调整；此前错误方案的测试不计作共享架构验收。[主设计](../design/03-product-reassessment/chat-video-ingestion-trd.md) · [决策记录](devlog.md#devlog-chat-shared-supervisor-20261202) · [工作台](workbench.html) · [PR #194](https://github.com/owariband/Seekino/pull/194)
 
 2026-12-03 补充：`askLibrary` 与 `askWatch` 已接入共享 Supervisor；统一注册和执行模块检查功能、服务、权限及素材范围，Cloud 无下载执行器。真实验收暴露 Ark 流式身份、空库刷新、过期上传重试与严格输出语法使文本退化为单字符的问题，均已修复。最终公开 Bilibili 9.199 秒样本从搜索、下载、导入到解析索引、检索来源卡共 83.462 秒，原生 Qt 重开后点击来源并解码播放通过，解析中的两只猫与原片一致。验收使用显式 Pro none 与 embedding 251215；80 秒原配置失败、Windows 与安装包发布不算已通过。详细对照、测试及脱敏证据见[报告](../report/server/desktop/chat-video-ingestion-2026-12-03.md)，当前需求状态以工作台为准。
+
+<a id="chat-opencli-01"></a>
+### CHAT-OPENCLI-01　网页摘要缺少平台内容证据，主题选材容易直接相信简介
+
+2026-12-03。已有 Chat 能查网页和导入指定视频，但摘要只提供标题、链接与片段描述。需要用户逐一指定作者、播放量和比较方法不能算自主研究；即使安装 OpenCLI，若只做一次搜索就推荐，也没有补齐内容核验。
+
+本次通过统一 ChatTools 接入 OpenCLI 命令发现、真实参数、使用 Skill、受控调用与长结果读取，仍使用同一个 Supervisor。Desktop 只开放已核查的平台研究命令，Cloud 无执行服务。共享 Supervisor 根据用户目的自行取证，并区分字幕、简介和官方总结；不新增 Agent 或数据库。
+
+试点发现 Desktop 复用的示例配置打开了旧六次业务调用限制。中途提高到 24/96 的特例已撤回，最终将示例与共享 `limits_enabled: false` 默认对齐；真实模型调用记录显示上限为 None，循环由 Deep Agents 执行。最终 115.278 秒内完成主题搜索、四次字幕请求（三次成功）、六次分段读取与两段视频推荐。内容来自自动字幕，部分为抽读，画面与学习效果没有验收。
+
+验收边界是 macOS 源码 Desktop Chat 的平台取证和单主题选材；完整长期收集任务、Desktop MCP 写入与发布安装包不在此项完成范围。[主设计](../design/03-product-reassessment/chat-opencli-research-trd.md) · [验收报告](../report/server/desktop/opencli-2026-12-03/README.md) · [工作台](workbench.html) · [PR #195](https://github.com/owariband/Seekino/pull/195)

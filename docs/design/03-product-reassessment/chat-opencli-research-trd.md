@@ -2,7 +2,7 @@
 
 需求：Chat 接入 OpenCLI，按任务自主搜索平台资料、核对内容并选择视频。日期：2026-12-03。
 
-工作分支：`feat/chat-opencli-research`。PR：首提交后创建并回填。上游：[PR #194](https://github.com/owariband/Seekino/pull/194)、[Chat 视频导入 TRD](chat-video-ingestion-trd.md)。本 PR 基于 #194，先合并 #194 再向 dev 集成；评审基线暂为 `feat/chat-video-ingestion`。
+工作分支：`feat/chat-opencli-research`。PR：[#195](https://github.com/owariband/Seekino/pull/195)。上游：[PR #194](https://github.com/owariband/Seekino/pull/194)、[Chat 视频导入 TRD](chat-video-ingestion-trd.md)。本 PR 基于 #194，先合并 #194 再向 dev 集成；评审基线暂为 `feat/chat-video-ingestion`。
 
 当前 `gateway/web_search.py:WebSearchHit` 只提供标题、链接和摘要。共享 Supervisor 的 `search_web` 将这些字段直接交给模型；候选视频的正文和平台资料没有实际获取入口。#194 已让 Desktop 经 `server/service/chat_runtime.py` 进入同一个 Supervisor，并提供系列、下载、导入和解析控制，但主题选材仍缺少可用证据。
 
@@ -40,11 +40,21 @@ flowchart LR
 
 初始按 OpenCLI v2.0.3 核对命令合同。先做安装与真实 CLI 小实验，根据帮助和实际 JSON 确定适配；不复制上游平台抓取算法。平台资料中的缺失字段和 AI 摘要仍须保留证据边界。
 
+实际核查发现 `server/desktop/host.py` 的审计钩子会拒绝所有子进程。保持内嵌业务内核和既有默认拒绝，仅对宿主执行器当前批准的精确程序和参数放行；不整体撤销审计。OpenCLI 的 Node、扩展与浏览器属于可选外部工具进程，不能继续把启用此功能后的整体进程树描述成严格单进程。
+
+宿主以 `config/chat-tools.yaml` 的 `opencli.sites` 明确开放已核查命令，每次调用再读取真实 help，核对 `access: read` 和参数。上游把下载也归为 read，单独依赖该标签不足以限定研究行为；因此本次只开放 Bilibili 的 search/video/subtitle/summary/comments/hot/ranking/user-videos，下载继续由原任务服务负责。模型不能选择可执行程序、profile、任意 CLI 全局选项或账号写操作。扩展平台时核查命令并修改清单，不新增 Agent。
+
+长结果按有界内存保留，通过字符区间读回，未读内容不能支持结论；默认 45 秒单命令超时、2 MiB 输出与 32 份保留结果。取消、超时和输出超限结束当前进程；不关闭 OpenCLI 自己管理的守护进程或浏览器。此执行控制不是对安装包代码的操作系统沙箱。
+
+真实试点发现旧六次业务调用限制截断研究；一度尝试 Desktop 24/96 特例，已撤回。根因是 `AgentServiceConfig` 默认 `limits_enabled: false`，但 Desktop 复用的模型示例显式开启了它。最终只将示例与共享默认对齐，`server/desktop/chat.py` 不增加特例，沿用共享 Deep Agents 循环；Cloud 既有宿主强制策略、显式启用的限额、时间与取消合同保持。只有存在平台工具时，共享 Supervisor 才加入外部选材指引：自主制定策略，主动核对直接内容，标注自动字幕与间接资料，不将标题、热度或简介当作已观看证据，也不承诺学习效果。
+
 # 4. 对照实验与结果分析
 
-初稿尚未执行实验。计划先验证固定版本的命令目录、help schema、资料读取和错误格式；随后用隔离测试库验证 `askLibrary` 实际进入共享 Supervisor，并调用本地执行服务。
+2026-12-03 已验证 OpenCLI 2.0.3 / 扩展 1.0.27、真实命令目录、help JSON、安装包 Skill 和公开 Bilibili 搜索；Desktop 审计开启时可执行批准的命令，默认禁止其他子进程。隔离 `askLibrary` 已进入同一 Supervisor 并调用本地执行服务。
 
 真实模型试点只给主题和选取目标，不提供具体视频链接或逐项评价规则。记录模型自行选择的查询、读取的资料、选中来源与理由。普通网页搜索作为基线；若字幕或浏览器不可用，必须保留失败结果和结论缺口，不用模拟结果充当真实验收。
+
+同题试点输入为“帮我在 B站找两段适合零基础学习 Python 条件判断的视频，选出值得先看的，告诉我为什么。”六次调用预算试点失败；临时提高预算后，仅有使用 Skill 的版本仍直接从简介推荐，没有达到内容验收条件。增加共享 Supervisor 的证据要求后，真实模型自行执行两次搜索、六次字幕请求（五次成功）、一次官方总结请求与四次长结果读取，219.559 秒完成候选比较；没有把失败版本写成成功。撤回次数特例后的最终复验、模型用量和回答核验见[实施报告](../../report/server/desktop/opencli-2026-12-03/README.md)。
 
 # 5. 试点验证与方案取舍
 
@@ -54,6 +64,6 @@ flowchart LR
 
 # 6. 结果验收与闭环
 
-当前阶段：设计初稿，尚未实现、尚未验证。接入代码、自动化测试、真实 CLI、真实模型选材和产品入口分别记录结论，关联工作台与实施报告。下一步是固定 OpenCLI 版本的最小运行实验，以及命令调用和 Skill 装配。
+接入已经落在 `Desktop askLibrary → shared Supervisor → ChatTools → OpenCLI` 的实际链路；自动化测试覆盖宿主权限、当前参数合同、长结果、错误区分、取消、进程审计和产品入口。真实搜索与字幕取证已运行。当前执行状态统一见[工作台 CHAT-OPENCLI-01](../../dev/workbench.html)，证据与具体边界见[报告](../../report/server/desktop/opencli-2026-12-03/README.md)，安装和配置见[使用说明](../../../deploy/desktop-opencli.md)。
 
 最终验收需说明新增能力实际改善了哪些资料获取与选材行为，哪些浏览器、登录、平台内容条件仍未覆盖；持续收集与 MCP 的未完成部分不能因本次工具接入而标为完成。

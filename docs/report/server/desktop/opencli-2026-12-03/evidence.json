@@ -1,0 +1,664 @@
+[
+  {
+    "mode": "opencli",
+    "question": "帮我在 B站找两段适合零基础学习 Python 条件判断的视频，选出值得先看的，告诉我为什么。",
+    "model": "doubao-seed-2-1-pro-260628",
+    "elapsed_s": 47.546,
+    "failed": true,
+    "model_calls": null,
+    "tokens": null,
+    "tool_calls": {
+      "opencli_discover": 2,
+      "opencli_describe": 2,
+      "opencli_run": 5
+    },
+    "raw_report_sha256": "d8659f47f122ec840dd78abc67485334bdd1d1308c7423f3aaa5e9112d973e62",
+    "events": [],
+    "historical_configuration": true
+  },
+  {
+    "mode": "opencli-diagnose",
+    "question": "帮我在 B站找两段适合零基础学习 Python 条件判断的视频，选出值得先看的，告诉我为什么。",
+    "model": "doubao-seed-2-1-pro-260628",
+    "elapsed_s": 47.25,
+    "failed": true,
+    "model_calls": 6,
+    "tokens": {
+      "input_tokens": 57803,
+      "output_tokens": 981,
+      "total_tokens": 58784
+    },
+    "tool_calls": {
+      "opencli_discover": 1,
+      "opencli_describe": 2,
+      "opencli_run": 4
+    },
+    "raw_report_sha256": "eedaabac92ea1abb77d04514837a58b79e20d3bd3cc7e1df0f884b84d980e651",
+    "events": [],
+    "historical_configuration": true
+  },
+  {
+    "mode": "baseline-v2",
+    "question": "帮我在 B站找两段适合零基础学习 Python 条件判断的视频，选出值得先看的，告诉我为什么。",
+    "model": "doubao-seed-2-1-pro-260628",
+    "elapsed_s": 68.663,
+    "failed": false,
+    "model_calls": 4,
+    "tokens": {
+      "input_tokens": 27774,
+      "output_tokens": 2187,
+      "total_tokens": 29961
+    },
+    "tool_calls": {},
+    "raw_report_sha256": "5d533caece6f0e9200390fc1fb304d50a2e6329f646c6764e10a3b4e415609c4",
+    "events": [],
+    "historical_configuration": true
+  },
+  {
+    "mode": "opencli-v2",
+    "question": "帮我在 B站找两段适合零基础学习 Python 条件判断的视频，选出值得先看的，告诉我为什么。",
+    "model": "doubao-seed-2-1-pro-260628",
+    "elapsed_s": 83.819,
+    "failed": false,
+    "model_calls": 6,
+    "tokens": {
+      "input_tokens": 57247,
+      "output_tokens": 3242,
+      "total_tokens": 60489
+    },
+    "tool_calls": {
+      "opencli_discover": 1,
+      "opencli_describe": 1,
+      "opencli_run": 2
+    },
+    "raw_report_sha256": "9bc3b401147f3f4a605055d66b2b16c8d7100f6b7cfc71dc0558100b096cf3b2",
+    "events": [],
+    "historical_configuration": true
+  },
+  {
+    "mode": "opencli-v3",
+    "question": "帮我在 B站找两段适合零基础学习 Python 条件判断的视频，选出值得先看的，告诉我为什么。",
+    "model": "doubao-seed-2-1-pro-260628",
+    "elapsed_s": 219.559,
+    "failed": false,
+    "model_calls": 14,
+    "tokens": {
+      "input_tokens": 301878,
+      "output_tokens": 8848,
+      "total_tokens": 310726
+    },
+    "tool_calls": {
+      "opencli_discover": 1,
+      "opencli_describe": 3,
+      "opencli_run": 9,
+      "opencli_read_result": 4
+    },
+    "raw_report_sha256": "62df2a74891aadd6af48e745bbae4148a9b0c6becb0f6a02526b2554fdb41406",
+    "events": [],
+    "historical_configuration": true
+  },
+  {
+    "mode": "opencli-final",
+    "question": "帮我在 B站找两段适合零基础学习 Python 条件判断的视频，选出值得先看的，告诉我为什么。",
+    "model": "doubao-seed-2-1-pro-260628",
+    "elapsed_s": 129.406,
+    "failed": false,
+    "model_calls": 11,
+    "tokens": {
+      "input_tokens": 181860,
+      "output_tokens": 3953,
+      "total_tokens": 185813
+    },
+    "tool_calls": {
+      "opencli_discover": 1,
+      "opencli_describe": 3,
+      "opencli_run": 9,
+      "opencli_read_result": 3
+    },
+    "raw_report_sha256": "e22d0aede9143e82406c1d9e2b95d7502edfaaef3d7f7cd07f053e3d210eb02d",
+    "events": [],
+    "historical_configuration": true
+  },
+  {
+    "mode": "harness-final",
+    "question": "帮我在 B站找两段适合零基础学习 Python 条件判断的视频，选出值得先看的，告诉我为什么。",
+    "model": "doubao-seed-2-1-pro-260628",
+    "elapsed_s": 115.278,
+    "failed": false,
+    "model_calls": 11,
+    "tokens": {
+      "input_tokens": 170787,
+      "output_tokens": 4477,
+      "total_tokens": 175264
+    },
+    "tool_calls": {
+      "opencli_discover": 1,
+      "opencli_describe": 3,
+      "opencli_run": 5,
+      "opencli_read_result": 6
+    },
+    "raw_report_sha256": "64cb7c7ec25a002e9f92345d604b8d1e0d12ae8804ad389e72ff84a9205bf0ef",
+    "events": [
+      {
+        "kind": "model_usage",
+        "elapsed_s": 3.072,
+        "usage": {
+          "input_tokens": 7155,
+          "output_tokens": 120,
+          "total_tokens": 7275
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 3.074,
+        "name": "opencli_discover",
+        "arguments": {
+          "site": "bilibili",
+          "query": null,
+          "offset": 0
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 3.462,
+        "name": "opencli_discover",
+        "success": true,
+        "result_summary": {
+          "upstream_skill_loaded": true
+        }
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 5.934,
+        "usage": {
+          "input_tokens": 8412,
+          "output_tokens": 72,
+          "total_tokens": 8484
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 8.202,
+        "usage": {
+          "input_tokens": 8497,
+          "output_tokens": 61,
+          "total_tokens": 8558
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 8.203,
+        "name": "opencli_describe",
+        "arguments": {
+          "site": "bilibili",
+          "command": "search"
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 8.372,
+        "name": "opencli_describe",
+        "success": true,
+        "result_summary": {}
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 10.509,
+        "usage": {
+          "input_tokens": 8739,
+          "output_tokens": 94,
+          "total_tokens": 8833
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 10.511,
+        "name": "opencli_run",
+        "arguments": {
+          "site": "bilibili",
+          "command": "search",
+          "arguments": {
+            "query": "Python 条件判断 if语句 零基础",
+            "limit": 10
+          }
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 15.239,
+        "name": "opencli_run",
+        "success": true,
+        "result_summary": {
+          "source": {
+            "site": "bilibili",
+            "command": "search",
+            "arguments": {
+              "query": "Python 条件判断 if语句 零基础",
+              "limit": 10
+            }
+          },
+          "rows": 10
+        }
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 21.631,
+        "usage": {
+          "input_tokens": 11854,
+          "output_tokens": 276,
+          "total_tokens": 12130
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 21.64,
+        "name": "opencli_describe",
+        "arguments": {
+          "site": "bilibili",
+          "command": "subtitle"
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 21.811,
+        "name": "opencli_describe",
+        "success": true,
+        "result_summary": {}
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 21.813,
+        "name": "opencli_describe",
+        "arguments": {
+          "site": "bilibili",
+          "command": "summary"
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 21.977,
+        "name": "opencli_describe",
+        "success": true,
+        "result_summary": {}
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 29.29,
+        "usage": {
+          "input_tokens": 12288,
+          "output_tokens": 452,
+          "total_tokens": 12740
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 29.296,
+        "name": "opencli_run",
+        "arguments": {
+          "site": "bilibili",
+          "command": "subtitle",
+          "arguments": {
+            "bvid": "BV1eJ41187ek"
+          }
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 32.551,
+        "name": "opencli_run",
+        "success": false,
+        "result_summary": {
+          "error": {
+            "code": "EMPTY_RESULT",
+            "message": "bilibili subtitle returned no data",
+            "hint": "此视频没有发现外挂或智能字幕。",
+            "retryable": false
+          }
+        }
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 32.552,
+        "name": "opencli_run",
+        "arguments": {
+          "site": "bilibili",
+          "command": "subtitle",
+          "arguments": {
+            "bvid": "BV1PK4y1L7U4"
+          }
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 35.635,
+        "name": "opencli_run",
+        "success": true,
+        "result_summary": {
+          "result_id": "f2f149db13124fec939e933f23bfbe5b",
+          "total_chars": 31282,
+          "needs_read": true
+        }
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 35.636,
+        "name": "opencli_run",
+        "arguments": {
+          "site": "bilibili",
+          "command": "subtitle",
+          "arguments": {
+            "bvid": "BV1tR4y1H79E"
+          }
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 38.627,
+        "name": "opencli_run",
+        "success": true,
+        "result_summary": {
+          "source": {
+            "site": "bilibili",
+            "command": "subtitle",
+            "arguments": {
+              "bvid": "BV1tR4y1H79E"
+            }
+          },
+          "rows": 81
+        }
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 38.629,
+        "name": "opencli_run",
+        "arguments": {
+          "site": "bilibili",
+          "command": "subtitle",
+          "arguments": {
+            "bvid": "BV1xP4y177Nj"
+          }
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 41.568,
+        "name": "opencli_run",
+        "success": true,
+        "result_summary": {
+          "result_id": "18b21eb01f8a4988b1fca38452f1b0d1",
+          "total_chars": 59239,
+          "needs_read": true
+        }
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 45.52,
+        "usage": {
+          "input_tokens": 16558,
+          "output_tokens": 214,
+          "total_tokens": 16772
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 45.528,
+        "name": "opencli_read_result",
+        "arguments": {
+          "result_id": "f2f149db13124fec939e933f23bfbe5b",
+          "char_start": 0,
+          "char_end": 3000
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 45.53,
+        "name": "opencli_read_result",
+        "success": true,
+        "result_summary": {
+          "total_chars": 31282,
+          "id": "f2f149db13124fec939e933f23bfbe5b",
+          "start": 0,
+          "end": 3000,
+          "read_chars": 3000,
+          "content_sha256": "8f67d6684521cafcfd9aa9dc6c9e327d3f397db854cb9987c6603f57a3a7845a"
+        }
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 45.534,
+        "name": "opencli_read_result",
+        "arguments": {
+          "result_id": "18b21eb01f8a4988b1fca38452f1b0d1",
+          "char_start": 0,
+          "char_end": 3000
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 45.536,
+        "name": "opencli_read_result",
+        "success": true,
+        "result_summary": {
+          "total_chars": 59239,
+          "id": "18b21eb01f8a4988b1fca38452f1b0d1",
+          "start": 0,
+          "end": 3000,
+          "read_chars": 3000,
+          "content_sha256": "10cd907f691319e30789d36cb5262933c47fb3e5407b63f45545fc3d5fee6b1e"
+        }
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 57.973,
+        "usage": {
+          "input_tokens": 19576,
+          "output_tokens": 664,
+          "total_tokens": 20240
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 57.977,
+        "name": "opencli_read_result",
+        "arguments": {
+          "result_id": "f2f149db13124fec939e933f23bfbe5b",
+          "char_start": 3000,
+          "char_end": 6000
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 57.979,
+        "name": "opencli_read_result",
+        "success": true,
+        "result_summary": {
+          "total_chars": 31282,
+          "id": "f2f149db13124fec939e933f23bfbe5b",
+          "start": 3000,
+          "end": 6000,
+          "read_chars": 3000,
+          "content_sha256": "183e9efc0fd2feb6ff10f11e2f6af017dd9251b60464035e68d6f9a49d310696"
+        }
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 57.981,
+        "name": "opencli_read_result",
+        "arguments": {
+          "result_id": "18b21eb01f8a4988b1fca38452f1b0d1",
+          "char_start": 3000,
+          "char_end": 6000
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 57.983,
+        "name": "opencli_read_result",
+        "success": true,
+        "result_summary": {
+          "total_chars": 59239,
+          "id": "18b21eb01f8a4988b1fca38452f1b0d1",
+          "start": 3000,
+          "end": 6000,
+          "read_chars": 3000,
+          "content_sha256": "59635733943449595b67d39610449ed15c58e773556c007c781800f7fbf9c15a"
+        }
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 66.215,
+        "usage": {
+          "input_tokens": 22652,
+          "output_tokens": 389,
+          "total_tokens": 23041
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 66.221,
+        "name": "opencli_read_result",
+        "arguments": {
+          "result_id": "f2f149db13124fec939e933f23bfbe5b",
+          "char_start": 6000,
+          "char_end": 12000
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 66.223,
+        "name": "opencli_read_result",
+        "success": true,
+        "result_summary": {
+          "total_chars": 31282,
+          "id": "f2f149db13124fec939e933f23bfbe5b",
+          "start": 6000,
+          "end": 12000,
+          "read_chars": 6000,
+          "content_sha256": "1f62010c96828a547ed991eed2aa9a67034565a7de1d7c202a0eb76a2cb00c63"
+        }
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 78.753,
+        "usage": {
+          "input_tokens": 25594,
+          "output_tokens": 521,
+          "total_tokens": 26115
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 78.755,
+        "name": "opencli_read_result",
+        "arguments": {
+          "result_id": "f2f149db13124fec939e933f23bfbe5b",
+          "char_start": 12000,
+          "char_end": 20000
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 78.756,
+        "name": "opencli_read_result",
+        "success": true,
+        "result_summary": {
+          "total_chars": 31282,
+          "id": "f2f149db13124fec939e933f23bfbe5b",
+          "start": 12000,
+          "end": 20000,
+          "read_chars": 8000,
+          "content_sha256": "ddee19c2329d32dc5994b6f9dc1b2e5a656b7b359d552b148d71f656bed33263"
+        }
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 115.262,
+        "usage": {
+          "input_tokens": 29462,
+          "output_tokens": 1614,
+          "total_tokens": 31076
+        },
+        "max_model_calls": null
+      }
+    ]
+  },
+  {
+    "mode": "baseline-harness",
+    "question": "帮我在 B站找两段适合零基础学习 Python 条件判断的视频，选出值得先看的，告诉我为什么。",
+    "model": "doubao-seed-2-1-pro-260628",
+    "elapsed_s": 70.704,
+    "failed": false,
+    "model_calls": 3,
+    "tokens": {
+      "input_tokens": 18761,
+      "output_tokens": 2556,
+      "total_tokens": 21317
+    },
+    "tool_calls": {
+      "list_series": 1
+    },
+    "raw_report_sha256": "01de37baae0e29a6b5cc3bd0705d8606d1480e13411bba3c5a48db70b6918192",
+    "events": [
+      {
+        "kind": "model_usage",
+        "elapsed_s": 5.178,
+        "usage": {
+          "input_tokens": 6147,
+          "output_tokens": 223,
+          "total_tokens": 6370
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "log",
+        "elapsed_s": 13.657,
+        "message": "event=web_search_completed provider=ddgs backend=auto request_id=cde377d0-b970-4cac-b3ee-73a9f20599f1 provider_request_id=None status_code=None outcome=error result_count=0 elapsed_ms=8472.5"
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 26.68,
+        "usage": {
+          "input_tokens": 6279,
+          "output_tokens": 409,
+          "total_tokens": 6688
+        },
+        "max_model_calls": null
+      },
+      {
+        "kind": "tool_start",
+        "elapsed_s": 26.684,
+        "name": "list_series",
+        "arguments": {
+          "offset": 0
+        }
+      },
+      {
+        "kind": "tool_end",
+        "elapsed_s": 26.688,
+        "name": "list_series",
+        "success": true,
+        "result_summary": {}
+      },
+      {
+        "kind": "model_usage",
+        "elapsed_s": 70.691,
+        "usage": {
+          "input_tokens": 6335,
+          "output_tokens": 1924,
+          "total_tokens": 8259
+        },
+        "max_model_calls": null
+      }
+    ]
+  }
+]

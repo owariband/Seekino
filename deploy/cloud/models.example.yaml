@@ -79,7 +79,9 @@ models:
     request_timeout_seconds: 180
 
 agent_runtime:
-  limits_enabled: true
+  # The shared Harness controls its loop; optional application call caps are off.
+  # Hosted Cloud still enforces its resource policy in server/bootstrap.py.
+  limits_enabled: false
   total_timeout_enabled: true
   max_loop_turns: 3
   max_output_tokens: 4096

@@ -1,4 +1,4 @@
-"""Smoke host for PR 1. PR 2 will call the same library API from its UI."""
+"""Native host: reject child processes except explicit local tool invocations."""
 import argparse
 import json
 import os
@@ -6,19 +6,22 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from server.utils.process import process_is_admitted
+
 
 _PROCESS_EVENTS = frozenset({"subprocess.Popen", "_winapi.CreateProcess", "os.system", "os.spawn",
                              "os.posix_spawn", "os.fork", "os.forkpty", "os.exec"})
 _auditing = False
 
 
-def _reject_child_process(event, _args):
-    if event in _PROCESS_EVENTS:
+def _reject_child_process(event, args):
+    if event in _PROCESS_EVENTS and not process_is_admitted(event, args):
         # Platform probes can handle an unavailable OS command and use native APIs instead.
         raise PermissionError(f"embedded desktop cannot create a process: {event}")
 
 
 def enforce_single_process():
+    """Keep the embedded kernel native; trusted tool executors may admit exact argv."""
     global _auditing
     if not _auditing:
         sys.addaudithook(_reject_child_process)
@@ -35,7 +38,7 @@ def main():
     parser.add_argument("--query")
     parser.add_argument("--keywords-only", action="store_true")
     parser.add_argument("--task")
-    parser.add_argument("--verify-process", action="store_true", help="fail on Python child-process or exec audit events")
+    parser.add_argument("--verify-process", action="store_true", help="fail on unadmitted child-process or exec audit events")
     args = parser.parse_args()
     if args.verify_process:
         enforce_single_process()
