@@ -22,20 +22,31 @@ parser = argparse.ArgumentParser()
 parser.add_argument("mode", choices=["chat", "mcp"])
 parser.add_argument("--output", type=Path, required=True)
 parser.add_argument("--max-duration-seconds", type=int, default=60)
+parser.add_argument("--chat-model", choices=["inherit", "deepseek-flash"], default="inherit")
+parser.add_argument("--reasoning-effort", choices=["none", "low", "high", "max"], default="none")
+parser.add_argument("--question")
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 library = args.output / "library"
 library.mkdir(exist_ok=True)
 document = yaml.safe_load((ROOT / "deploy/cloud/models.example.yaml").read_text())
-document["models"]["vision"]["reasoning_effort"] = "none"
+document["models"]["vision"]["reasoning_effort"] = args.reasoning_effort
 document["models"]["embedding"]["model"] = "doubao-embedding-vision-251215"
 (library / "models.yaml").write_text(yaml.safe_dump(document, allow_unicode=True, sort_keys=False))
 keys = {name: os.environ[name] for name in ("ARK_API_KEY", "DEEPSEEK_API_KEY") if name in os.environ}
+if args.chat_model != "inherit":
+    from server.desktop.watch_settings import save_watch, watch_credentials
+    source = document["model_sources"]["deepseek_api"]
+    form = {"protocol": "openai_chat", "baseUrl": source["base_url"], "auth": "key", "model": args.chat_model}
+    keys[watch_credentials(form)["credentialName"]] = keys[source["api_key_env"]]
+    save_watch(library, form, keys)
 question = (f"请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 {args.max_duration_seconds} 秒，"
             "组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，"
             "跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。")
+question = args.question or question
 report = {"mode": args.mode, "question": question, "events": []}
 report["models"] = document["models"]
+report["chat_model"] = args.chat_model
 started = monotonic()
 
 
@@ -46,7 +57,10 @@ def record(kind, **values):
     for key in keys.values():
         serialized = serialized.replace(key, "<redacted>")
     (args.output / "report.json").write_text(serialized)
-    print(json.dumps({k: v for k, v in row.items() if k not in {"result", "text"}}, ensure_ascii=False, default=str)[:1800], flush=True)
+    summary = json.dumps({k: v for k, v in row.items() if k not in {"result", "text"}}, ensure_ascii=False, default=str)
+    for key in keys.values():
+        summary = summary.replace(key, "<redacted>")
+    print(summary[:1800], flush=True)
 
 
 original_invoke = ChatTools.invoke
@@ -85,6 +99,21 @@ def controls(self, **kwargs):
 
 
 AgentModelFactory._controls = controls
+
+from server.desktop import watch_conversation
+original_provider_message = watch_conversation._provider_message
+
+
+def diagnose(error):
+    causes, current = [], error
+    while current is not None and len(causes) < 5:
+        causes.append({"type": type(current).__name__, "message": str(current)[:800]})
+        current = current.__cause__
+    record("failure", causes=causes)
+    return original_provider_message(error)
+
+
+watch_conversation._provider_message = diagnose
 
 
 class Trace(logging.Handler):

@@ -2,7 +2,7 @@
 
 需求：Desktop 自主选材闭环与本地 MCP。日期：2026-12-04。分支：`feat/desktop-collection-mcp`。PR：[#197](https://github.com/owariband/Seekino/pull/197)，目标 `dev`。
 
-依赖 [Chat 视频导入](chat-video-ingestion-trd.md)（[#194](https://github.com/owariband/Seekino/pull/194)）、[OpenCLI 调研](chat-opencli-research-trd.md)（[#195](https://github.com/owariband/Seekino/pull/195)）、[共享装配与参数](chat-harness-parameters-trd.md)（[#196](https://github.com/owariband/Seekino/pull/196)），三者已依序合入 dev。
+依赖 [Chat 视频导入](chat-video-ingestion-trd.md)（[#194](https://github.com/owariband/Seekino/pull/194)）、[OpenCLI 调研](chat-opencli-research-trd.md)（[#195](https://github.com/owariband/Seekino/pull/195)）、[共享装配与参数](chat-harness-parameters-trd.md)（[#196](https://github.com/owariband/Seekino/pull/196)），三者已依序合入 dev。后续试点另发现 Ark Agent 未发送推理档位、未完整回传工具轮次状态，依赖 [#198](https://github.com/owariband/Seekino/pull/198) 修复后继续验收；旧 none／low 配置不能视为实际 Chat 档位。
 
 现有 Desktop 已用同一个 `SupervisorRuntime` 搜索 Bilibili、读取字幕、下载、导入、控制解析。前两条链路分别有真实试点，但尚未以一个主题连续完成选材、建系列、下载、解析和来源回看。`SupervisorRuntime.kick` 固定初始系列范围，空库新建的系列只能下一轮检索；Desktop 没有供 Codex 连接的 MCP 工具入口。下载回执只在应用进程内保存，解析与素材已由 SQLite 持久化。不能把几段分别成功等同于完整验收。
 
@@ -28,6 +28,7 @@
 2. Desktop MCP 作为应用进程内的可选 loopback HTTP 服务，随资料库打开和关闭。使用已有 MCP SDK；不启动另一个 Agent 或另一个资料库进程。通过启动选项启用，连接信息保存到当前库的私有文件，凭据仅供本机客户端使用。
 3. MCP 从共享工具声明产生 schema，调用与 Chat 相同的执行校验。平台搜索、下载、系列与解析控制复用当前服务。外部客户端的来源检索与读取复用 `DesktopLibrary.search/open_result`，由服务核实来源与毫秒范围，提供本机可读原片。
 4. 现有下载及解析状态工具负责有界等待；提示模型在用户要求完成采集时继续跟进，失败则核对真实状态后处理。不会通过调大模型 step 上限掩盖任务设计问题；已有动态压缩和模型参数保持共享配置。
+5. 库内检索按 UTF-8 字节预算分页，不能把 `top_k` 的 Chunk 数当作最终 Event 数。来源说明过长时显式省略说明，保留经验证的原片与毫秒范围。此项来自真实试点的结果溢出，不通过增加工具返回上限处理。
 
 调用链：`Desktop Chat → 共享 Supervisor → ChatTools → DesktopLibrary/VideoDownloads/OpenCLI`；`Codex → 本地 MCP → 同一 ChatTools → 同一业务服务`。选择与规划属于各自调用方，解析及状态事实属于 Desktop 业务服务。
 
@@ -35,12 +36,22 @@
 
 # 4. 对照实验与结果分析
 
-初稿：待执行。以 dev `31cd5af5` 为基线；受控测试替换外部下载和模型响应，保留真实 SQLite、导入、解析、索引与来源校验。测试取消、任务失败、陈旧版本、范围限制、MCP 错误鉴权及关闭后无法调用。与真实试点分别记录。
+以 dev `31cd5af5` 为基线。受控测试替换外部下载和模型响应，保留真实 SQLite、导入、解析、索引与来源校验。Desktop 采集／MCP／范围／分页 37 项通过；共享运行与工具 266 项通过；消息与反馈 153 项通过、1 项跳过；候选导入提示调整后 Supervisor 158 项通过。分组有交集，不合计成总数；没有把这些结果记为真实模型质量通过。
+
+真实 Chat 的 `chat-03` 已自行选两段视频并解析到 COMPLETE，但 21 个检索事件返回 17,512 字节，超过 16,384 字节限制，整轮中断。改为分页后，针对同一资料库和同一查询经真实 MCP 取得 19 条／16,021 字节及 2 条／1,585 字节，21 条无遗漏、无重复。范围更新的受控用例也验证了保存后可重新打开来源卡片，显式系列范围仍受限。
+
+真实选材的多个试点修改过提示、时长或模型，且未逐轮保存启动 diff，因此不构成严格 A/B。失败、计时口径、模型用量和原始资料位置见[报告与证据](../../report/server/desktop/collection-20261204/README.md)。
 
 # 5. 试点验证与方案取舍
 
 使用隔离资料库及此前已登录的测试浏览器。仅给主题、视频数量和合理时长约束，不给预选视频链接或预制选片答案。真实模型由 Gateway 既有配置装配，凭据不写入报告。先短视频两条验证完整链路，再按实际结果决定是否扩大样本。完整字幕与登录数据不提交。
 
+2026-12-04：Codex 经 MCP 自主选择两条 Python 条件判断视频，建系列、下载导入、跟进两条 COMPLETE，再检索及回源核验；首次到最后一次工具执行窗口 196.819 秒。两段真实原片经原生 Qt 播放器验证有画面、定位正确且播放时钟推进。Cloud 未开放这些执行服务，未增加 Desktop 数据库服务或迁移。首次 MCP 试点因测试配置沿用旧 embedding ID 而失败，保留记录，不能计为通过。
+
+Desktop Chat 的严格 60 秒筛选仍出现近义搜索循环；放宽至 180 秒的另一输入已自主重试并替换下载，但解析未完成前达到 480 秒轮次时限。纯提示调整没有证明可稳定收敛。现有下载和解析有自己的执行状态，Chat 没有跨轮次时限自动续办机制；该结果推翻了“只靠轮内状态轮询就能覆盖持续采集”的假设。保留既有时限，后续须在任务跟进层解决恢复和唤醒，再验原闭环，不用调大上限掩盖。
+
 # 6. 结果验收与闭环
 
-初稿，尚未实现或验收。状态统一维护于[工作台](../../dev/workbench.html)，本文件保存设计与验证依据。交付分别报告已合并基础、当前实现、受控测试、真实 Chat、真实 Codex MCP，以及跨重启下载恢复等剩余边界。
+实现已接入，短任务的真实 Codex MCP 流程通过，Desktop Chat 全流程尚未达到稳定验收标准，PR #197 保持草稿。状态统一维护于[工作台](../../dev/workbench.html)，本文件保存设计与验证依据。未发布安装包，也未向 Cloud 或正式用户部署。
+
+待完成项：选材收敛、下载／解析超过轮次时限后自动跟进交付，以及完整 GUI 卡片点击回看。应用跨重启自动续采未提供；Windows、长系列和长期稳定性未验证。当前负责人为本任务 Codex，下一步先设计有明确恢复状态的采集跟进，复用共享 Supervisor 与已有解析事实，再对相同主题重验。没有请求新的数据库或第二套 Agent。

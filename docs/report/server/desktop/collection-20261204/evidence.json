@@ -1,0 +1,820 @@
+{
+  "date": "2026-12-04",
+  "base": "31cd5af5",
+  "implementation_head": "12149679",
+  "version_limit": "Trials used evolving #197 worktrees. Exact startup diff was not captured for each trial; these are diagnostic pilots, not controlled A/B or statistical quality benchmarks.",
+  "runs": [
+    {
+      "run": "chat-01",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "反复搜索，达到 480 秒轮次时限，未下载。",
+      "report_sha256": "884e396df77a2af218fd4571fea84459e2c648b558b19f62e35553761010b895",
+      "elapsed_until_close_s": 480.632,
+      "tool_window_s": 362.637,
+      "registered_tool_starts": {
+        "opencli_discover": 1,
+        "opencli_describe": 3,
+        "opencli_run": 25
+      },
+      "completed_model_calls": 28,
+      "supervisor_usage": {
+        "input_tokens": 1679322,
+        "output_tokens": 16469,
+        "total_tokens": 1695791
+      },
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.57,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.571,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [],
+      "series_count": 0,
+      "tasks": [],
+      "failure": "模型响应超时，请重试。",
+      "requested_reasoning_effort": null,
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low."
+    },
+    {
+      "run": "chat-02",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "增加搜索策略提示后仍反复搜索；提示本身不能保证改善。",
+      "report_sha256": "c0419a415202405b20870790be27f7e3a458d1891ff5be655e87abd84bcced38",
+      "elapsed_until_close_s": 484.64,
+      "tool_window_s": 405.184,
+      "registered_tool_starts": {
+        "opencli_discover": 1,
+        "opencli_describe": 2,
+        "opencli_run": 24
+      },
+      "completed_model_calls": 27,
+      "supervisor_usage": {
+        "input_tokens": 1597972,
+        "output_tokens": 13966,
+        "total_tokens": 1611938
+      },
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.696,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.696,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [],
+      "series_count": 0,
+      "tasks": [],
+      "failure": "模型响应超时，请重试。",
+      "requested_reasoning_effort": null,
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low."
+    },
+    {
+      "run": "chat-03",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "两条 COMPLETE，但最后库内检索超过 16 KiB，整轮失败；后续已修复分页。",
+      "report_sha256": "fa5aa9ce74b5ed6d5d4cde393a1fa2140e8e99565b87dfb9e770e7586d374eea",
+      "elapsed_until_close_s": 209.384,
+      "tool_window_s": 205.368,
+      "registered_tool_starts": {
+        "opencli_discover": 1,
+        "opencli_describe": 2,
+        "opencli_run": 6,
+        "create_series": 1,
+        "download_video": 2,
+        "get_download_status": 2,
+        "get_parse_status": 12,
+        "search_library": 1
+      },
+      "completed_model_calls": 23,
+      "supervisor_usage": {
+        "input_tokens": 805901,
+        "output_tokens": 3116,
+        "total_tokens": 809017
+      },
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.603,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.603,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [
+        {
+          "url": "https://www.bilibili.com/video/BV1XT1Yz1Eos",
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76",
+          "episode": 1
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1Lq16zuEJ3",
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76",
+          "episode": 2
+        }
+      ],
+      "series_count": 1,
+      "tasks": [
+        {
+          "id": "920dcfe8-7fe4-49ff-acb7-42a91971a975",
+          "videoID": "ea265ba1-211d-5593-841c-799b66cbfeb6",
+          "episode": 2,
+          "status": "COMPLETE",
+          "elapsedMs": 55757,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 1
+        },
+        {
+          "id": "c5e880a5-c6fe-4569-8c97-cb65830ccfd8",
+          "videoID": "60ba1033-029d-5701-8b5b-bee36b12d05a",
+          "episode": 1,
+          "status": "COMPLETE",
+          "elapsedMs": 67747,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 1
+        }
+      ],
+      "failure": "模型未能回答，请检查服务地址、模型 ID 及图片输入支持后重试。",
+      "requested_reasoning_effort": "none",
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low.",
+      "retrieval-recheck": [
+        {
+          "offset": 0,
+          "bytes": 16021,
+          "hits": 19,
+          "total_hits": 21,
+          "next_offset": 19
+        },
+        {
+          "offset": 19,
+          "bytes": 1585,
+          "hits": 2,
+          "total_hits": 21,
+          "next_offset": null
+        }
+      ]
+    },
+    {
+      "run": "chat-04",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "分页修复后重新试点又反复搜索，没有下载。",
+      "report_sha256": "75bc55bacb9a1713ccf80f7e76b945f1ec555f1319e3de92c7e39ae296ec835c",
+      "elapsed_until_close_s": 486.365,
+      "tool_window_s": 445.11,
+      "registered_tool_starts": {
+        "opencli_discover": 1,
+        "create_series": 1,
+        "opencli_describe": 2,
+        "opencli_run": 24
+      },
+      "completed_model_calls": 25,
+      "supervisor_usage": {
+        "input_tokens": 1533062,
+        "output_tokens": 16435,
+        "total_tokens": 1549497
+      },
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.551,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.551,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [],
+      "series_count": 1,
+      "tasks": [],
+      "failure": "模型响应超时，请重试。",
+      "requested_reasoning_effort": "none",
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low."
+    },
+    {
+      "run": "chat-05",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 180 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "放宽至 180 秒是不同输入。自主重试下载并更换视频；解析未完成时达到轮次时限。",
+      "report_sha256": "a9c80f7734c5fe35be355442bd74fbabed1dd76333577effca4780864b1640e0",
+      "elapsed_until_close_s": 480.71,
+      "tool_window_s": 473.138,
+      "registered_tool_starts": {
+        "opencli_discover": 1,
+        "opencli_describe": 3,
+        "opencli_run": 11,
+        "create_series": 1,
+        "download_video": 3,
+        "get_download_status": 4,
+        "control_download": 1,
+        "get_parse_status": 27
+      },
+      "completed_model_calls": 41,
+      "supervisor_usage": {
+        "input_tokens": 2155705,
+        "output_tokens": 7403,
+        "total_tokens": 2163108
+      },
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.609,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.609,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [
+        {
+          "url": "https://www.bilibili.com/video/BV19G411G7y2",
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76",
+          "episode": 1
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1U8u2zDERm",
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76",
+          "episode": 2
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1BG4y1q7L3",
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76",
+          "episode": 2
+        }
+      ],
+      "series_count": 1,
+      "tasks": [
+        {
+          "id": "eb1bdf1f-80de-4edd-80b1-187172b090f8",
+          "videoID": "c244220e-1c68-5388-b4cc-013f397ea3d7",
+          "episode": 2,
+          "status": "PENDING",
+          "elapsedMs": 0,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 0
+        },
+        {
+          "id": "c0e7ed81-8cc1-4d6c-b5fe-9d723191c743",
+          "videoID": "a7f226d4-3c07-5c77-89b8-75200593c13c",
+          "episode": 1,
+          "status": "PARSING",
+          "elapsedMs": 343781,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 1
+        }
+      ],
+      "failure": "模型响应超时，请重试。",
+      "requested_reasoning_effort": "none",
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low."
+    },
+    {
+      "run": "chat-06",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "DeepSeek 独立观看连接在第一次模型请求前失败，没有进入选片。",
+      "report_sha256": "db25154feb37e62a70c32edb6fd694e305eccf1cd25d45253ad8db0c8bf40f8c",
+      "elapsed_until_close_s": 0.785,
+      "tool_window_s": null,
+      "registered_tool_starts": {},
+      "completed_model_calls": 0,
+      "supervisor_usage": {},
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.575,
+          "model": "deepseek-flash",
+          "max_output_tokens": 4096,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 4096,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.578,
+          "model": "deepseek-flash",
+          "max_output_tokens": 4096,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 4096,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [],
+      "series_count": 0,
+      "tasks": [],
+      "failure": "模型未能回答，请检查服务地址、模型 ID 及图片输入支持后重试。",
+      "requested_reasoning_effort": "none",
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low."
+    },
+    {
+      "run": "chat-07",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "补充诊断，确认未发生模型完成或工具调用。",
+      "report_sha256": "cfd492e5fc1aa5ff6e76e912f76202beaaab3e8e13e2b3abedb00a2ca8453b20",
+      "elapsed_until_close_s": 0.777,
+      "tool_window_s": null,
+      "registered_tool_starts": {},
+      "completed_model_calls": 0,
+      "supervisor_usage": {},
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.586,
+          "model": "deepseek-flash",
+          "max_output_tokens": 4096,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 4096,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.588,
+          "model": "deepseek-flash",
+          "max_output_tokens": 4096,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 4096,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [],
+      "series_count": 0,
+      "tasks": [],
+      "failure": "模型未能回答，请检查服务地址、模型 ID 及图片输入支持后重试。",
+      "requested_reasoning_effort": "none",
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low."
+    },
+    {
+      "run": "chat-08",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "只读异常追踪定位到 personal_endpoint 的解析地址校验及 APIConnectionError；没有放宽校验。",
+      "report_sha256": "4d25a771dac18cb85256466884e0054fa24fb16dbdfdb24309155a887fc23b9b",
+      "elapsed_until_close_s": 1.861,
+      "tool_window_s": null,
+      "registered_tool_starts": {},
+      "completed_model_calls": 0,
+      "supervisor_usage": {},
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 1.353,
+          "model": "deepseek-flash",
+          "max_output_tokens": 4096,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 4096,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 1.356,
+          "model": "deepseek-flash",
+          "max_output_tokens": 4096,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 4096,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [],
+      "series_count": 0,
+      "tasks": [],
+      "failure": "模型未能回答，请检查服务地址、模型 ID 及图片输入支持后重试。",
+      "requested_reasoning_effort": "none",
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low."
+    },
+    {
+      "run": "chat-09",
+      "question": "帮我在 B站找两段适合剪辑对话场景的猫咪短视频，每段不超过15秒。自行挑选有互补动作的素材，建立系列并下载导入，跟进到解析和索引完成，最后核验库内内容并给出可回看的片段。",
+      "note": "猫咪短素材，1条 COMPLETE、1条 PARSING_FAILED；Refine 输出长度耗尽重试，Chat 超时。模型还对运行中任务做了无效 retry 和 pause/resume。",
+      "report_sha256": "a3081712386f0db0c2a0ee991ff2dce2538df7acd4e336182069f231e03aa4f3",
+      "elapsed_until_close_s": 480.53,
+      "tool_window_s": 473.539,
+      "registered_tool_starts": {
+        "opencli_discover": 1,
+        "opencli_describe": 2,
+        "opencli_run": 6,
+        "create_series": 1,
+        "download_video": 3,
+        "get_download_status": 4,
+        "control_download": 1,
+        "get_parse_status": 30,
+        "control_parse": 6,
+        "list_parse_tasks": 1,
+        "search_library": 1
+      },
+      "completed_model_calls": 46,
+      "supervisor_usage": {
+        "input_tokens": 1569420,
+        "output_tokens": 7520,
+        "total_tokens": 1576940
+      },
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.438,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.438,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [
+        {
+          "url": "https://www.bilibili.com/video/BV1Rw411G7YQ",
+          "series_id": "a98eacbc-7891-558d-ace0-51b6470c0582",
+          "episode": 1
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1k8Hx6PEfm",
+          "series_id": "a98eacbc-7891-558d-ace0-51b6470c0582",
+          "episode": 2
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1Cc411i7yS",
+          "series_id": "a98eacbc-7891-558d-ace0-51b6470c0582",
+          "episode": 2
+        }
+      ],
+      "series_count": 1,
+      "tasks": [
+        {
+          "id": "5e8523c8-7b64-464f-b0b2-c1bfda6313f5",
+          "videoID": "22d1186b-f5f3-59ae-8872-d01cd1763b12",
+          "episode": 2,
+          "status": "COMPLETE",
+          "elapsedMs": 37408,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 1
+        },
+        {
+          "id": "be746232-deaa-4bbc-aa69-1ec338082427",
+          "videoID": "e41f67ab-e0fa-569c-a668-621e2078d7d3",
+          "episode": 1,
+          "status": "PARSING_FAILED",
+          "elapsedMs": 274106,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 6
+        }
+      ],
+      "failure": "模型响应超时，请重试。",
+      "requested_reasoning_effort": "none",
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low.",
+      "answer": null,
+      "sources": []
+    },
+    {
+      "run": "chat-10",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "请求配置 low 的对照中查明 Ark Agent 实际未发送档位，主动中断无效试点；最终任务清单未采集。",
+      "report_sha256": "38f44a1e6a2bb887bf9b80e565ba8aa8be8ff29372c47b6e176e3a4de014b4de",
+      "elapsed_until_close_s": 197.244,
+      "tool_window_s": 183.924,
+      "registered_tool_starts": {
+        "create_series": 1,
+        "opencli_discover": 1,
+        "opencli_describe": 3,
+        "opencli_run": 20
+      },
+      "completed_model_calls": 21,
+      "supervisor_usage": {
+        "input_tokens": 1154247,
+        "output_tokens": 4239,
+        "total_tokens": 1158486
+      },
+      "effective_controls": [
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.55,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        },
+        {
+          "kind": "effective_controls",
+          "elapsed_s": 0.55,
+          "model": "doubao-seed-2-1-pro-260628",
+          "max_output_tokens": 8192,
+          "context": {
+            "context_window_tokens": 128000,
+            "output_reserve_tokens": 8192,
+            "safety_margin_tokens": 2048,
+            "auto_compact_tokens": 108800,
+            "compact_target_tokens": 88320
+          }
+        }
+      ],
+      "download_requests": [],
+      "series_count": 0,
+      "tasks": [],
+      "failure": null,
+      "requested_reasoning_effort": "low",
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low."
+    },
+    {
+      "run": "mcp-01",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "首次客户端审批配置不匹配另存；调整后完成导入，但试点误用旧 embedding ID，404 后停在 INDEXING。",
+      "report_sha256": "8e4060aa42184b323ac15acdd2c8c4228358bdc30fa52bbda51281624fb8052a",
+      "elapsed_until_close_s": 603.041,
+      "tool_window_s": 434.329,
+      "registered_tool_starts": {
+        "list_series": 1,
+        "opencli_discover": 1,
+        "opencli_describe": 3,
+        "opencli_run": 10,
+        "create_series": 1,
+        "download_video": 2,
+        "get_download_status": 2,
+        "get_parse_status": 35,
+        "control_parse": 2
+      },
+      "completed_model_calls": 0,
+      "supervisor_usage": {},
+      "effective_controls": [],
+      "download_requests": [
+        {
+          "url": "https://www.bilibili.com/video/BV1Lq16zuEJ3",
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76",
+          "episode": 2
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1XT1Yz1Eos",
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76",
+          "episode": 1
+        }
+      ],
+      "series_count": 1,
+      "tasks": [
+        {
+          "id": "0f5953c8-60a3-475d-899e-017f26387747",
+          "videoID": "60ba1033-029d-5701-8b5b-bee36b12d05a",
+          "episode": 1,
+          "status": "INDEXING",
+          "elapsedMs": 66238,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 2
+        },
+        {
+          "id": "779a5569-8cb1-4688-8df6-d0353276c8dc",
+          "videoID": "ea265ba1-211d-5593-841c-799b66cbfeb6",
+          "episode": 2,
+          "status": "INDEXING",
+          "elapsedMs": 66643,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 3
+        }
+      ],
+      "failure": null,
+      "requested_reasoning_effort": null,
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low."
+    },
+    {
+      "run": "mcp-02",
+      "question": "请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 60 秒，组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。",
+      "note": "真实 Codex MCP 自主完成两条视频的选材、导入、解析索引、检索和来源读取；另验原生 Qt 播放。",
+      "report_sha256": "493a8ce70a21628c59e03df9ab142217b656f7dc3f98ddd6c1d822509c322870",
+      "elapsed_until_close_s": 418.584,
+      "tool_window_s": 196.819,
+      "registered_tool_starts": {
+        "opencli_discover": 1,
+        "list_series": 1,
+        "opencli_describe": 3,
+        "opencli_run": 5,
+        "create_series": 1,
+        "download_video": 2,
+        "get_download_status": 2,
+        "get_parse_status": 15,
+        "search_library": 4,
+        "read_library_source": 2
+      },
+      "completed_model_calls": 0,
+      "supervisor_usage": {},
+      "effective_controls": [],
+      "download_requests": [
+        {
+          "url": "https://www.bilibili.com/video/BV1XT1Yz1Eos",
+          "episode": 1,
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76"
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1D8Tp6iEcy",
+          "episode": 2,
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76"
+        }
+      ],
+      "series_count": 1,
+      "tasks": [
+        {
+          "id": "4088640a-5a50-4f87-9b5a-6bc13ef07a9f",
+          "videoID": "e22a0061-0179-5aa4-8942-8361e17f59d5",
+          "episode": 2,
+          "status": "COMPLETE",
+          "elapsedMs": 66324,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 1
+        },
+        {
+          "id": "d4f780b8-5e54-4be3-9a55-cb1b0ece112d",
+          "videoID": "60ba1033-029d-5701-8b5b-bee36b12d05a",
+          "episode": 1,
+          "status": "COMPLETE",
+          "elapsedMs": 75035,
+          "paused": false,
+          "version": 1,
+          "leaseVersion": 1
+        }
+      ],
+      "failure": null,
+      "requested_reasoning_effort": "none",
+      "ark_chat_reasoning_before_198": "Configured level was not sent; provider default applied. Do not label this as actual none/low.",
+      "sources": [
+        {
+          "start_ms": 27200,
+          "end_ms": 38800,
+          "duration_ms": 49400,
+          "video_id": "60ba1033-029d-5701-8b5b-bee36b12d05a",
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76"
+        },
+        {
+          "start_ms": 41800,
+          "end_ms": 51800,
+          "duration_ms": 56000,
+          "video_id": "e22a0061-0179-5aa4-8942-8361e17f59d5",
+          "series_id": "3e087718-6c0a-553f-a23e-1d0dc489ca76"
+        }
+      ],
+      "codex_usage": {
+        "input_tokens": 1422148,
+        "cached_input_tokens": 1373312,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2320,
+        "reasoning_output_tokens": 0
+      },
+      "playback": [
+        {
+          "video_id": "60ba1033-029d-5701-8b5b-bee36b12d05a",
+          "start_ms": 27200,
+          "first_ms": 27392,
+          "advanced_ms": 27552,
+          "has_frame": true,
+          "error": ""
+        },
+        {
+          "video_id": "e22a0061-0179-5aa4-8942-8361e17f59d5",
+          "start_ms": 41800,
+          "first_ms": 41992,
+          "advanced_ms": 42162,
+          "has_frame": true,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}
