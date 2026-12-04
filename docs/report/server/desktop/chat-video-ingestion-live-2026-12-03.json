@@ -1,0 +1,569 @@
+{
+  "schema_version": 2,
+  "recorded_at_utc": "2026-12-03T09:35:12.547851+00:00",
+  "scope": "Desktop 真实 Chat 驱动 Bilibili 下载、导入、V2 解析与索引、检索和原片回看；Cloud 未开放下载执行。",
+  "result": "passed_for_short_bilibili_sample_after_schema_fix",
+  "acceptance_boundary": {
+    "real_agent_calls": true,
+    "real_public_bilibili_download": true,
+    "real_models_and_native_sqlite_index": true,
+    "single_process_guard_enabled": true,
+    "mysql_elasticsearch_redis_required": false,
+    "main_script_status": "passed",
+    "same_chat_thread": true,
+    "thread_id": "c1f86265-a123-4511-a107-739f68badd7b",
+    "transport_result": "passed",
+    "sample_semantic_result": "passed",
+    "sequence_note": "v4 首轮真实 search_web 返回 5 条结果，Agent 随后创建素材集、下载并导入指定视频，生产 Consumer 完成解析与索引；同一 Chat 下一轮检索并提交原片回看卡。",
+    "sample_semantics_note": "原片可见绿背景前两只猫。修复后 Chunk 与 Refine 均保留完整猫咪画面描述；Chat 根据已索引证据返回两猫片段。本轮未调用 inspect_video_frames。此前 v2 无猫判断错误，保留在历史失败记录。",
+    "script_role": "脚本只提交 askLibrary 问句、观察真实工具/任务状态、验证 sourceRef 和导出用量；未替 Agent 调用下载、解析控制或检索工具。",
+    "limits": "仅此 9.199 秒样本完成闭环与主体语义核对，不代表所有视频或 80 秒默认 thinking 样本已通过。"
+  },
+  "successful_sample": {
+    "source_url": "https://www.bilibili.com/video/BV1Cc411i7yS",
+    "title": "猫咪对话素材",
+    "duration_ms": 9199,
+    "video_id": "85e45969-5d47-59eb-b4bc-696d25f7bf43",
+    "series_id": "a5033d91-a865-5d28-914d-3bcd10d75ebd",
+    "parse_task_id": "9c0fb815-4245-410c-a83d-e4e78543b99d",
+    "original_bytes": 212952,
+    "task": {
+      "id": "9c0fb815-4245-410c-a83d-e4e78543b99d",
+      "status": "COMPLETE",
+      "attempt_count": 1,
+      "lease_version": 1,
+      "chunk_count": 1,
+      "start_time": "2026-12-03 09:30:44.297000",
+      "finish_time": "2026-12-03 09:31:23.532000"
+    },
+    "configuration": {
+      "vision_model": "doubao-seed-2-1-pro-260628",
+      "vision_reasoning_effort": "none",
+      "embedding_model": "doubao-embedding-vision-251215",
+      "embedding_dimensions": 1024
+    },
+    "configuration_scope": "仅独立验收库。与 v2 使用相同 Pro、reasoning none、video 3fps 和 embedding251215/1024维；产品修复为字符串 schema pattern，未改默认解析策略或旧库。"
+  },
+  "timings_seconds": {
+    "main_start_to_import_observed": 39.187,
+    "main_start_to_indexing_observed": 51.415,
+    "main_start_to_complete_observed": 57.473,
+    "parse_task_start_to_finish": 39.235,
+    "main_start_to_playback_verified": 83.45,
+    "main_run_to_close": 83.462,
+    "note": "阶段时间为实际轮询观测值；调用耗时之和并非墙钟时长。"
+  },
+  "tools": {
+    "main": [
+      {
+        "tool": "search_web",
+        "status": "success",
+        "calls": 1
+      },
+      {
+        "tool": "create_series",
+        "status": "success",
+        "calls": 1
+      },
+      {
+        "tool": "download_video",
+        "status": "success",
+        "calls": 1
+      },
+      {
+        "tool": "get_download_status",
+        "status": "success",
+        "calls": 1
+      },
+      {
+        "tool": "get_parse_status",
+        "status": "success",
+        "calls": 2
+      },
+      {
+        "tool": "search_video_events",
+        "status": "success",
+        "calls": 1
+      },
+      {
+        "tool": "submit_video_item",
+        "status": "error",
+        "calls": 1
+      },
+      {
+        "tool": "submit_video_item",
+        "status": "success",
+        "calls": 1
+      }
+    ],
+    "note": "submit_video_item 首次参数被拒绝后由同一 Agent 修正并成功，未将首次失败抹除。"
+  },
+  "web_search": {
+    "main": [
+      {
+        "elapsed_s": 8.133,
+        "outcome": "ok",
+        "result_count": "5",
+        "provider": "ddgs"
+      }
+    ],
+    "verification": "实际 ddgs WebSearcher 执行成功；未替换搜索响应。首轮搜索发生在下载之前。"
+  },
+  "playback": {
+    "source_count": 1,
+    "sources": [
+      {
+        "video_id": "85e45969-5d47-59eb-b4bc-696d25f7bf43",
+        "series_id": "a5033d91-a865-5d28-914d-3bcd10d75ebd",
+        "source_ref": "chat.c1f86265-a123-4511-a107-739f68badd7b.c439bd24-814e-4bd7-883f-5fb09a57afaf.1",
+        "start_ms": 0,
+        "end_ms": 9199
+      }
+    ],
+    "original_bytes": 212952,
+    "verification": "通过现有 library.open_result(sourceRef) 回源，确认本次导入的视频 ID、文件存在、0..9199ms 时间范围和字节数。",
+    "qt_ui_status": "passed",
+    "qt_ui": {
+      "status": "passed",
+      "platform": "cocoa",
+      "started_at_utc": "2026-12-03T09:32:35.661260+00:00",
+      "finished_at_utc": "2026-12-03T09:32:39.860584+00:00",
+      "thread_id": "c1f86265-a123-4511-a107-739f68badd7b",
+      "selected_source": {
+        "sourceRef": "chat.c1f86265-a123-4511-a107-739f68badd7b.c439bd24-814e-4bd7-883f-5fb09a57afaf.1",
+        "videoID": "85e45969-5d47-59eb-b4bc-696d25f7bf43",
+        "seriesID": "a5033d91-a865-5d28-914d-3bcd10d75ebd",
+        "startMs": 0,
+        "endMs": 9199
+      },
+      "playback": {
+        "startMs": 0,
+        "endMs": 9199,
+        "durationMs": 9199,
+        "positionMs": 85,
+        "advancedPositionMs": 256,
+        "hasFrame": true
+      },
+      "qml_warning_count": 0,
+      "visual_verification": "实际 QML Chat 显示两猫描述和来源卡，点击后播放器展示同一原片两猫，播放位置推进。"
+    }
+  },
+  "usage": {
+    "scope": "仅 v4 隔离库 model_usage 中持久记录的 video_parse 调用，包含解析、Refine 和索引。",
+    "chat_usage": null,
+    "chat_usage_note": "Chat Supervisor 与查询调用未在本次报告中持久记录，不当作零，也不据此声称整个闭环的总费用或总 tokens。",
+    "recorded_calls": 28,
+    "recorded_tokens": {
+      "input_tokens": 30580,
+      "output_tokens": 1813,
+      "total_tokens": 32393,
+      "cached_input_tokens": 0,
+      "reasoning_tokens": 620
+    },
+    "recorded_call_duration_sum_seconds": 37.189,
+    "by_operation_and_model": [
+      {
+        "task_type": "video_parse",
+        "operation": "video_content_type",
+        "model": "doubao-seed-2-1-pro-260628",
+        "calls": 1,
+        "status": {
+          "completed": 1
+        },
+        "duration_sum_seconds": 1.086,
+        "tokens": {
+          "input_tokens": 4359,
+          "output_tokens": 6,
+          "total_tokens": 4365,
+          "cached_input_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "missing_token_calls": 0
+      },
+      {
+        "task_type": "video_parse",
+        "operation": "candidate_transcript",
+        "model": "doubao-seed-2-0-lite-260428",
+        "calls": 1,
+        "status": {
+          "completed": 1
+        },
+        "duration_sum_seconds": 12.37,
+        "tokens": {
+          "input_tokens": 3080,
+          "output_tokens": 766,
+          "total_tokens": 3846,
+          "cached_input_tokens": 0,
+          "reasoning_tokens": 620
+        },
+        "missing_token_calls": 0
+      },
+      {
+        "task_type": "video_parse",
+        "operation": "video_parse_v2_chunk",
+        "model": "doubao-seed-2-1-pro-260628",
+        "calls": 1,
+        "status": {
+          "completed": 1
+        },
+        "duration_sum_seconds": 10.258,
+        "tokens": {
+          "input_tokens": 9112,
+          "output_tokens": 516,
+          "total_tokens": 9628,
+          "cached_input_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "missing_token_calls": 0
+      },
+      {
+        "task_type": "video_parse",
+        "operation": "IntervalRefinementResult",
+        "model": "doubao-seed-2-1-pro-260628",
+        "calls": 1,
+        "status": {
+          "completed": 1
+        },
+        "duration_sum_seconds": 7.57,
+        "tokens": {
+          "input_tokens": 4796,
+          "output_tokens": 525,
+          "total_tokens": 5321,
+          "cached_input_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "missing_token_calls": 0
+      },
+      {
+        "task_type": "video_parse",
+        "operation": "text_embedding",
+        "model": "doubao-embedding-vision-251215",
+        "calls": 11,
+        "status": {
+          "completed": 11
+        },
+        "duration_sum_seconds": 1.51,
+        "tokens": {
+          "input_tokens": 630,
+          "output_tokens": 0,
+          "total_tokens": 630
+        },
+        "missing_token_calls": 0
+      },
+      {
+        "task_type": "video_parse",
+        "operation": "video_embedding",
+        "model": "doubao-embedding-vision-251215",
+        "calls": 1,
+        "status": {
+          "completed": 1
+        },
+        "duration_sum_seconds": 1.508,
+        "tokens": {
+          "input_tokens": 4835,
+          "output_tokens": 0,
+          "total_tokens": 4835
+        },
+        "missing_token_calls": 0
+      },
+      {
+        "task_type": "video_parse",
+        "operation": "image_embedding",
+        "model": "doubao-embedding-vision-251215",
+        "calls": 12,
+        "status": {
+          "completed": 12
+        },
+        "duration_sum_seconds": 2.887,
+        "tokens": {
+          "input_tokens": 3768,
+          "output_tokens": 0,
+          "total_tokens": 3768
+        },
+        "missing_token_calls": 0
+      }
+    ]
+  },
+  "schema_diagnostic": {
+    "status": "validated_by_same_model_live_replay",
+    "original_pattern": "\\S",
+    "corrected_pattern": "^[\\s\\S]*\\S[\\s\\S]*$",
+    "mechanism": "Ark adapter 原样发送 Pydantic JSON Schema。原 pattern 在供应商按整串匹配约束时只允许一个非空白字符；改为同时兼容子串与整串匹配的等价非空白表达式。",
+    "contract_preserved": "仍拒绝空串与全空白，允许完整中英文、换行和原始空格；camera 最大长度 240 不变。",
+    "unit_validation": {
+      "before_patch": "15 failed, 35 passed",
+      "after_patch": "171 passed",
+      "scope": "provider string constraints、parse schemas、validation、camera evidence、understanding JSON"
+    },
+    "baseline_model": "doubao-seed-2-1-pro-260628",
+    "fixed_model": "doubao-seed-2-1-pro-260628",
+    "reasoning_effort": "none",
+    "visual_input": {
+      "mode": "video",
+      "fps": 3.0,
+      "max_height": 720,
+      "context_overlap_seconds": 3
+    },
+    "baseline_drafts": [
+      {
+        "operation": "video_parse_v2_chunk",
+        "model": "doubao-seed-2-1-pro-260628",
+        "status": "completed",
+        "output_characters": 1196,
+        "field_count": 17,
+        "one_character_fields": 17,
+        "visual_fields_containing_cat": 0,
+        "visual_fields_containing_two_cats": 0
+      },
+      {
+        "operation": "IntervalRefinementResult",
+        "model": "doubao-seed-2-1-pro-260628",
+        "status": "completed",
+        "output_characters": 1216,
+        "field_count": 17,
+        "one_character_fields": 17,
+        "visual_fields_containing_cat": 0,
+        "visual_fields_containing_two_cats": 0
+      }
+    ],
+    "fixed_drafts": [
+      {
+        "operation": "video_parse_v2_chunk",
+        "model": "doubao-seed-2-1-pro-260628",
+        "status": "completed",
+        "output_characters": 1381,
+        "field_count": 17,
+        "one_character_fields": 2,
+        "visual_fields_containing_cat": 5,
+        "visual_fields_containing_two_cats": 1
+      },
+      {
+        "operation": "IntervalRefinementResult",
+        "model": "doubao-seed-2-1-pro-260628",
+        "status": "completed",
+        "output_characters": 1411,
+        "field_count": 17,
+        "one_character_fields": 2,
+        "visual_fields_containing_cat": 5,
+        "visual_fields_containing_two_cats": 1
+      }
+    ],
+    "field_length_check": {
+      "scene_description_characters_before": 1,
+      "scene_description_characters_after": 35,
+      "camera_observation_characters_after": [
+        24,
+        25,
+        25
+      ],
+      "remaining_single_character_fields": "两条单字语音 text，属于正常短发声；视觉描述和语言标签均已恢复多字。"
+    },
+    "semantic_verification": "Chunk 与 Refine 原始 draft 均包含两只猫的完整场景描述；与原片帧可见的左右两猫一致，随后同线程检索和回看指向该原片。",
+    "limits": "旧 prepare 临时媒体已经释放，未持久记录原始请求视频字节；没有声称重新捕获或比较了旧上传字节。",
+    "comparison_scope": "相同源视频和 Pro none 解析配置的独立库重跑，验证字段完整性和主体语义恢复；真实模型与网络耗时存在波动，不把两次耗时差全部归因于 pattern 修复。",
+    "existing_data": "保留旧库与旧解析内容。修复作用于新模型请求，不会自动纠正已保存的单字符解析；旧任务需显式重新解析。"
+  },
+  "earlier_failed_attempts": [
+    {
+      "id": "80s-default-thinking",
+      "source_url": "https://www.bilibili.com/video/BV1nx411u79K",
+      "duration_ms": 80174,
+      "result": "PARSING_FAILED",
+      "download_import": "passed",
+      "observed_failures": [
+        "内容分类的固定 45 秒预算拒绝了 67.620 秒才完成的 Pro 响应；自动重试 44.461 秒成功。",
+        "Chunk 0 两次理解调用均达到 8192 output tokens，且全部为 reasoning tokens，以 length 结束。"
+      ],
+      "recovery_verified": {
+        "tool": "control_parse",
+        "status": "success",
+        "same_task_retry": true,
+        "redownload": false
+      },
+      "scope_note": "既有模型预算边界；没有改生产解析策略来掩盖失败。"
+    },
+    {
+      "id": "80s-vision-no-thinking",
+      "source_url": "https://www.bilibili.com/video/BV1nx411u79K",
+      "duration_ms": 80174,
+      "result": "PARSING_FAILED",
+      "configuration": {
+        "vision_reasoning_effort": "none"
+      },
+      "download_import": "passed",
+      "observed_failures": [
+        "首次 Chunk 1 收到 completed 响应后解析 JSON 失败：248 字符，字符串转义错误，位置 240；没有发现 SSE 文本一致性检查失败。",
+        "经真实 Chat control_parse 重试后推进到 Refine，最终因 length 失败。"
+      ],
+      "recovery_verified": {
+        "tool": "control_parse",
+        "status": "success",
+        "same_task_retry": true,
+        "redownload": false
+      },
+      "scope_note": "非法 JSON 和输出预算失败均保留；未补写模型正文或将取消调用计为成功。"
+    },
+    {
+      "id": "short-original-embedding",
+      "source_url": "https://www.bilibili.com/video/BV1Cc411i7yS",
+      "duration_ms": 9199,
+      "result": "INDEXING_FAILED",
+      "download_import_parse_refine": "passed",
+      "observed_failures": [
+        "示例 embedding 模型 doubao-embedding-vision-250615 返回 HTTP 404。"
+      ],
+      "resolution": "保持该库和冻结索引合同不变；另建 short-v2 隔离库，使用已有支持的 doubao-embedding-vision-251215、1024 维完成任务与索引。该次 v2 内容理解仍失败，后续 schema 修复及 v4 复验单独记录。"
+    }
+  ],
+  "intermediate_trials": [
+    {
+      "id": "short-v2-pro-before-schema-fix",
+      "parse_task_id": "59c78a86-3ef4-45dc-93fb-fe3af42f537d",
+      "task_status": "COMPLETE",
+      "transport_result": "passed_with_followup",
+      "semantic_result": "failed",
+      "main_script_status": "failed",
+      "main_search": "error",
+      "followup_search": "passed",
+      "followup_card": "passed",
+      "main_run_seconds": 92.188,
+      "followup_run_seconds": 38.634,
+      "finding": "Chunk/Refine 17 个文本字段全部仅 1 字符。Chat 把单字绿错误扩展为全片无猫，Qt 原片和真实 get_video_frame 显示两只猫。绿色背景回看卡只证明回到正确原片，不能证明该解释正确。",
+      "source_ref": "chat.0738058f-d343-41bd-8ce0-f49f1ec8b868.baf57cb8-67ba-4d95-9860-04e0ca5887b5.1",
+      "usage_scope": "仅隔离库 model_usage 中持久记录的 video_parse 调用，包含解析、Refine 和索引。",
+      "parse_index_recorded_tokens": {
+        "input_tokens": 29358,
+        "output_tokens": 1849,
+        "total_tokens": 31207,
+        "cached_input_tokens": 4920,
+        "reasoning_tokens": 895
+      }
+    },
+    {
+      "id": "short-v3-lite-before-schema-fix",
+      "parse_task_id": "a1e255da-890d-4532-a0bc-84251184c9b9",
+      "task_status": "COMPLETE",
+      "main_script_status": "passed",
+      "configuration": {
+        "vision_model": "doubao-seed-2-0-lite-260428",
+        "vision_reasoning_effort": "none",
+        "embedding_model": "doubao-embedding-vision-251215",
+        "embedding_dimensions": 1024
+      },
+      "run_seconds": 107.15,
+      "transport_result": "passed",
+      "query_frame_verification": "passed",
+      "parse_text_quality": "failed",
+      "drafts": [
+        {
+          "operation": "video_parse_v2_chunk",
+          "model": "doubao-seed-2-0-lite-260428",
+          "status": "completed",
+          "output_characters": 1184,
+          "field_count": 16,
+          "one_character_fields": 16,
+          "visual_fields_containing_cat": 0,
+          "visual_fields_containing_two_cats": 0
+        },
+        {
+          "operation": "IntervalRefinementResult",
+          "model": "doubao-seed-2-0-lite-260428",
+          "status": "completed",
+          "output_characters": 1213,
+          "field_count": 16,
+          "one_character_fields": 16,
+          "visual_fields_containing_cat": 0,
+          "visual_fields_containing_two_cats": 0
+        },
+        {
+          "operation": "IntervalRefinementResult",
+          "model": "doubao-seed-2-0-lite-260428",
+          "status": "completed",
+          "output_characters": 1094,
+          "field_count": 16,
+          "one_character_fields": 16,
+          "visual_fields_containing_cat": 0,
+          "visual_fields_containing_two_cats": 0
+        }
+      ],
+      "finding": "Lite 解析仍产生单字符字段；真实 Chat 主动调用 inspect_video_frames 后正确识别两猫并返回回看卡。此轮验证查询侧画面核对，不能证明解析语义已恢复。",
+      "tools": [
+        {
+          "tool": "search_web",
+          "status": "success",
+          "calls": 1
+        },
+        {
+          "tool": "create_series",
+          "status": "success",
+          "calls": 1
+        },
+        {
+          "tool": "download_video",
+          "status": "success",
+          "calls": 1
+        },
+        {
+          "tool": "get_download_status",
+          "status": "success",
+          "calls": 1
+        },
+        {
+          "tool": "get_parse_status",
+          "status": "success",
+          "calls": 2
+        },
+        {
+          "tool": "search_video_events",
+          "status": "success",
+          "calls": 1
+        },
+        {
+          "tool": "read_retrieval_evidence",
+          "status": "success",
+          "calls": 1
+        },
+        {
+          "tool": "inspect_video_frames",
+          "status": "success",
+          "calls": 1
+        },
+        {
+          "tool": "submit_video_item",
+          "status": "error",
+          "calls": 1
+        },
+        {
+          "tool": "submit_video_item",
+          "status": "success",
+          "calls": 1
+        }
+      ]
+    }
+  ],
+  "raw_evidence_local_paths": {
+    "main": "outputs/chat-ingestion-live-short-v4/report.json",
+    "sanitized": "outputs/chat-ingestion-live-short-v4/evidence-sanitized.json",
+    "schema_comparison": "outputs/chat-ingestion-live-short-v4/schema-comparison.json",
+    "read_only_library": "outputs/chat-ingestion-live-short-v4/library/library.sqlite3",
+    "baseline": "outputs/chat-ingestion-live-short-v2/report.json",
+    "baseline_followup": "outputs/chat-ingestion-live-short-v2/followup-report.json",
+    "baseline_watch_frame_check": "outputs/chat-ingestion-live-short-v2/watch-inspection.json",
+    "lite_frame_retrieval": "outputs/chat-ingestion-live-short-v3/report.json",
+    "qt_ui": "outputs/chat-ingestion-live-short-v4/ui-acceptance/ui-evidence.json",
+    "qt_chat_screenshot": "outputs/chat-ingestion-live-short-v4/ui-acceptance/02-chat-history-source.png",
+    "qt_playback_screenshot": "outputs/chat-ingestion-live-short-v4/ui-acceptance/03-source-playing.png"
+  },
+  "excluded_from_this_file": [
+    "模型输入与输出正文",
+    "歌词/转写正文",
+    "网页搜索结果正文",
+    "凭据、代理地址和请求头"
+  ],
+  "not_verified_by_this_report": [
+    "签名安装包构建及分发",
+    "全部 Bilibili 视频的下载与模型解析成功率",
+    "80秒默认thinking样本在schema修复后的重新验收",
+    "完整 Chat token 与费用"
+  ]
+}

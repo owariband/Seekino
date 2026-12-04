@@ -1,6 +1,8 @@
 """Local watch conversations use the same agent records and image store as the Web app."""
 from contextvars import ContextVar
+from copy import deepcopy
 from pathlib import Path
+from threading import Lock
 from time import time_ns
 from uuid import uuid4
 
@@ -16,6 +18,7 @@ from server.service.agent_attachments import AgentAttachmentService
 LIBRARY_CHAT = "@library"
 watch_updates = ContextVar("watch_updates", default=None)
 watch_stages = ContextVar("watch_stages", default=None)
+watch_cancellation = ContextVar("watch_cancellation", default=None)
 
 
 def now_ms():
@@ -29,6 +32,20 @@ class WatchHistory:
         self.images = AgentAttachmentService(self.repo, artifacts, config=images)
         self.artifacts = artifacts
         self.max_bytes = images.maximum_upload_size_bytes
+        self._supervisor_sessions = None
+        self._sessions_lock = Lock()
+
+    @property
+    def supervisor_sessions(self):
+        with self._sessions_lock:
+            if self._supervisor_sessions is None:
+                from gateway.agent_model.deepagents import DeepAgentSessionStore
+                self._supervisor_sessions = DeepAgentSessionStore()
+            return self._supervisor_sessions
+
+    def close(self):
+        if self._supervisor_sessions is not None:
+            self._supervisor_sessions.close()
 
     def recover(self):
         with self.sessions() as session:
@@ -73,7 +90,9 @@ class WatchHistory:
                 attachments.append({"mediaUri": item["mediaUri"], "previewUrl": url})
             messages.append({"role": row.role.lower(), "text": row.content or (
                 row.last_error.message if row.last_error else "正在回答…"), "positionMs": context.get("positionMs", 0),
-                "sourceRef": context.get("sourceRef", ""), "sources": context.get("sources", []), "failed": failed, "attachments": attachments})
+                "sourceRef": context.get("sourceRef", ""),
+                "sources": self.sources(thread, row) if row.role == "ASSISTANT" and row.search_result is not None else context.get("sources", []),
+                "failed": failed, "attachments": attachments})
         return {"threadID": thread, "threads": threads, "messages": messages}
 
     def create(self, video, title):
@@ -87,6 +106,8 @@ class WatchHistory:
             raise ValueError("请先选择对话。")
         self.view(video, thread)
         self.repo.delete_conversation(thread, TENANT)
+        if self._supervisor_sessions is not None:
+            self._supervisor_sessions.delete_thread(thread)
         self.images.delete_conversation_artifacts(thread)
         return self.view(video)
 
@@ -117,8 +138,83 @@ class WatchHistory:
     def checkpoint(self, message, text):
         self.repo.checkpoint_assistant_message(message, content=text, now=now_ms())
 
-    def finish(self, message, answer):
-        self.repo.complete_assistant_message(message, content=answer, search_result=None, now=now_ms())
+    def finish(self, message, answer, *, search_result=None, render_blocks=None):
+        self.repo.complete_assistant_message(message, content=answer, search_result=search_result,
+                                            render_blocks=render_blocks, now=now_ms())
 
     def fail(self, message, error):
         self.repo.fail_assistant_message(message, error=error, public_message=error, now=now_ms())
+
+    def history(self, thread, before_sequence_no, *, after_sequence_no=-1, limit=None):
+        from server.utils.media import image_uri_to_data_url
+        rows = self.repo.list_recent_completed_messages(thread, TENANT,
+            before_sequence_no=before_sequence_no, after_sequence_no=after_sequence_no, limit=limit)
+        def resolve(uri):
+            return self.images.get_content(thread, uri, tenant_id=TENANT).path
+        return [{"role": row.role, "content": row.content or "", "messageId": row.message_id,
+                 "sequenceNo": row.sequence_no, "status": row.status, "seriesIds": list(row.series_ids),
+                 "searchResult": row.search_result,
+                 **({"attachments": list(row.attachments), "imageUrls": [
+                     image_uri_to_data_url(item["mediaUri"], resolve=resolve) for item in row.attachments
+                 ]} if row.role == "USER" and row.attachments else {})} for row in rows]
+
+    def session_context(self, thread, message, cancellation):
+        from gateway.agent_model.contracts import SupervisorSessionContext
+        pair = self.repo.get_message_pair(thread, TENANT, message_id=message)
+        conversation = self.repo.get_conversation(thread, TENANT)
+        def save(key, state):
+            if cancellation is not None and cancellation.is_set():
+                raise InterruptedError("已停止回答。")
+            self.repo.save_runtime_session(thread, TENANT, message_id=message, key=key, state=state)
+        return SupervisorSessionContext(
+            states=deepcopy((conversation.detail or {}).get("runtimeSessions", {})),
+            message_sequence_no=pair.assistant_message.sequence_no,
+            load_history=lambda after: self.history(thread, pair.user_message.sequence_no, after_sequence_no=after),
+            save_state=save,
+        )
+
+    def sources(self, thread, row):
+        evidence = {item["evidence"]["videoChunkId"]: item["evidence"]
+                    for item in (row.search_result or {}).get("hits", [])}
+        sources = []
+        for index, block in enumerate(row.render_blocks or ()):
+            if block.get("type") != "video" or block.get("videoChunkId") not in evidence:
+                continue
+            item = evidence[block["videoChunkId"]]
+            sources.append(dict(sourceRef=f"chat.{thread}.{row.message_id}.{index}",
+                videoID=item["videoId"], seriesID=item["seriesId"], title=item["originalFilename"],
+                startMs=block["startSeconds"], endMs=block["endSeconds"]))
+        return sources
+
+    def resolve_clip(self, reference, persistence):
+        from agent.chat.video_search.output import video_range_sources
+        from engine.rag.contracts import VideoChunkEvidence
+        from server.service.mcp_evidence import StaleEvidenceError, evidence_identity, published_chunk
+
+        try:
+            prefix, thread, message, index = reference.split(".")
+            if prefix != "chat" or not index.isdigit():
+                raise ValueError()
+            row = self.repo.get_message_pair(thread, TENANT, message_id=message).assistant_message
+            if row.status != "COMPLETED" or not row.search_result:
+                raise ValueError()
+            block = row.render_blocks[int(index)]
+            if block["type"] != "video":
+                raise ValueError()
+            evidence = {item["evidence"]["videoChunkId"]: item["evidence"] for item in row.search_result["hits"]}
+            source_ids = video_range_sources(evidence, block["videoChunkId"], block["startSeconds"], block["endSeconds"],
+                                            source_video_chunk_ids=block.get("sourceVideoChunkIds"))
+        except (ValueError, KeyError, IndexError, TypeError) as error:
+            raise ValueError("无效的对话片段引用。") from error
+        current = {}
+        for identifier in source_ids:
+            saved = VideoChunkEvidence.model_validate(evidence[identifier])
+            if saved.series_id not in row.series_ids:
+                raise ValueError("片段不属于此对话的素材范围。")
+            item = published_chunk(persistence, identifier, evidence_identity(saved, TENANT), tenant_id=TENANT)
+            if any(getattr(item, key) != getattr(saved, key) for key in (
+                "content_hash", "original_source_uri", "start_seconds", "end_seconds", "duration_seconds", "sequence_no",
+            )):
+                raise StaleEvidenceError("片段来源已变化，请重新检索。")
+            current[identifier] = item
+        return current[block["videoChunkId"]], block["startSeconds"], block["endSeconds"]

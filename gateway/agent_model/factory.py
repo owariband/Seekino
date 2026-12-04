@@ -13,9 +13,6 @@ from gateway.ark.agent import (
     ArkStructuredFallback,
     ArkStructuredToolAgentModel,
 )
-from gateway.claude_code.agent import ClaudeAgentModel
-from gateway.codex.agent import CodexAgentModel
-from gateway.codex.supervisor import CodexSupervisorModel
 from gateway.config import (
     AgentModelConfig,
     ArkModelSourceConfig,
@@ -414,6 +411,8 @@ class AgentModelFactory:
             model=model, reasoning_effort=reasoning_effort,
             **controls, total_timeout_enabled=total_timeout_enabled,
         )
+        from gateway.codex.supervisor import CodexSupervisorModel
+
         return CodexSupervisorModel(agent_model=self._bound(adapter, controls))
 
     def build_structured(
@@ -475,6 +474,8 @@ class AgentModelFactory:
                 api_key=self._required_key(self._config.source),
             )
         if isinstance(source, CodexModelSourceConfig):
+            from gateway.codex.agent import CodexAgentModel
+
             return CodexAgentModel(
                 **common,
                 reasoning_effort=reasoning_effort,
@@ -484,6 +485,8 @@ class AgentModelFactory:
                 mcp=mcp,
             )
         if isinstance(source, ClaudeCodeModelSourceConfig):
+            from gateway.claude_code.agent import ClaudeAgentModel
+
             return ClaudeAgentModel(
                 **common,
                 reasoning_effort=reasoning_effort,
@@ -561,6 +564,8 @@ class AgentModelFactory:
                 ),
             )
         if isinstance(source, CodexModelSourceConfig):
+            from gateway.codex.agent import CodexAgentModel
+
             adapter = CodexAgentModel(
                 model=model,
                 reasoning_effort=reasoning_effort,
@@ -577,6 +582,8 @@ class AgentModelFactory:
             adapter.supports_vision_input = self._config.supports_vision_input
             return adapter
         if isinstance(source, ClaudeCodeModelSourceConfig):
+            from gateway.claude_code.agent import ClaudeAgentModel
+
             adapter = ClaudeAgentModel(
                 model=model,
                 reasoning_effort=reasoning_effort,

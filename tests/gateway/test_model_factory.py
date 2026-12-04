@@ -95,7 +95,6 @@ def _mock_native_turns(monkeypatch, on_run, on_create=lambda _name: None):
         return CodexAgentModel(**options, session_factory=create_session)
 
     monkeypatch.setattr("gateway.codex.agent.CodexAgentModel", construct)
-    monkeypatch.setattr("gateway.agent_model.factory.CodexAgentModel", construct)
 
 
 def test_codex_generative_binding_preserves_medium_reasoning(monkeypatch):

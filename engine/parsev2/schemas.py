@@ -8,7 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 
 from .camera import CameraReference
 
-_NonBlankString = Annotated[str, Field(min_length=1, pattern=r"\S")]
+# Structured-output grammars may full-match patterns instead of searching them.
+_NonBlankString = Annotated[str, Field(min_length=1, pattern=r"^[\s\S]*\S[\s\S]*$")]
 
 
 class _ParseV2Model(BaseModel):

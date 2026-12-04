@@ -24,7 +24,7 @@ CameraMove = Literal[
     "UNKNOWN",
 ]
 CameraTiming = Literal["STEADY", "EASE_IN", "EASE_OUT", "EASE_IN_OUT", "STEPPED", "VARIABLE", "UNKNOWN"]
-_Observation = Annotated[str, Field(min_length=1, max_length=240, pattern=r"\S")]
+_Observation = Annotated[str, Field(min_length=1, max_length=240, pattern=r"^[\s\S]*\S[\s\S]*$")]
 
 
 class SampledPan(TypedDict):

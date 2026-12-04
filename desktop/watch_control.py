@@ -1,5 +1,5 @@
 """Connect a Qt stop action to the Gateway's active HTTP request."""
-from threading import Lock
+from threading import Event, Lock
 
 from gateway.usage import ModelCallCancelledError
 
@@ -9,6 +9,7 @@ class WatchCallControl:
         self._lock = Lock()
         self._calls = set()
         self.cancelled = False
+        self.cancellation = Event()
 
     def acquire(self, call):
         with self._lock:
@@ -23,6 +24,7 @@ class WatchCallControl:
     def cancel(self):
         with self._lock:
             self.cancelled = True
+            self.cancellation.set()
             calls = tuple(self._calls)
         for call in calls:
             call.cancel()

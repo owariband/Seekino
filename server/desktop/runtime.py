@@ -37,6 +37,10 @@ from ..video_services import VideoServices, build_video_consumer, build_video_se
 from .database import open_desktop_database
 
 
+class LocalImportExpiredError(ValueError):
+    """The retained upload key belongs to a transfer that cannot be resumed."""
+
+
 @dataclass(frozen=True, slots=True)
 class PlaybackRange:
     path: Path
@@ -225,6 +229,8 @@ class DesktopLibrary:
                 media_type=media_type, total_size_bytes=size, idempotency_key=idempotency_key,
                 content_sha256=digest,
             )
+            if state.status == "EXPIRED":
+                raise LocalImportExpiredError("导入会话已过期或已取消，请重新发起导入。")
             if state.status != "COMPLETED":
                 detail = uploads.get_detail(state.upload_session_id, tenant_id=DEFAULT_LOCAL_TENANT_ID)
                 transferred = detail.session.uploaded_size_bytes
@@ -298,6 +304,11 @@ class DesktopLibrary:
 
     @_while_open
     def open_result(self, source_ref: str) -> PlaybackRange:
+        if isinstance(source_ref, str) and source_ref.startswith("chat."):
+            evidence, start, end = self.watch_history.resolve_clip(source_ref, self._video.persistence)
+            original = self._video.media.get_original(evidence.video_id, tenant_id=DEFAULT_LOCAL_TENANT_ID, video=evidence)
+            return PlaybackRange(original.path, start, end, evidence.duration_seconds,
+                                 evidence.video_id, evidence.series_id, evidence.window_summary)
         ref = EvidenceRef.decode(source_ref)
         evidence = ref.resolve(self._video.persistence, tenant_id=DEFAULT_LOCAL_TENANT_ID)
         event = evidence.all_time_events[ref.timeline_index]
@@ -362,6 +373,7 @@ def open_library(library_root: Path | str, *, gateway_config=None, gateway_envir
             start_with_deferred_uploads(database.session_factory, video.uploads, consumer.start)
         from .watch_history import WatchHistory
         watch_history = WatchHistory(database.session_factory, artifacts, images)
+        cleanup.callback(watch_history.close)
         watch_history.recover()
         return DesktopLibrary(video, cleanup.pop_all(), consumer, artifacts=artifacts,
                               sessions=database.session_factory, watch_history=watch_history)

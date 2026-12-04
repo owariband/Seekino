@@ -36,28 +36,17 @@ def test_live_answer_prefix_and_stopped_history(tmp_path, monkeypatch, protocol,
     def event(value):
         return ("data: " + json.dumps(value, ensure_ascii=False) + "\n\n").encode()
 
+    def packet(delta, finish=None):
+        return event(dict(id="res", model="test-stream", object="chat.completion.chunk", created=0,
+                          choices=[dict(index=0, delta=delta, finish_reason=finish)]))
+
     class Wire(httpx.SyncByteStream):
         def __iter__(self):
-            if protocol == "ark":
-                def packet(idx, text):
-                    return event(dict(type="response.output_text.delta", sequence_number=idx, output_index=0,
-                                      content_index=0, item_id="msg", delta=text))
-                yield packet(0, first)
-                assert release.wait(8)
-                yield packet(1, last)
-                response = {"id": "resp", "model": "test-stream", "status": "completed",
-                            "output": [{"type": "message", "id": "msg", "role": "assistant", "status": "completed",
-                                        "content": [{"type": "output_text", "text": first + last}]}]}
-                yield event(dict(type="response.completed", sequence_number=2, response=response))
-            else:
-                def packet(text, finish=None):
-                    return event(dict(id="res", model="test-stream", object="chat.completion.chunk", created=0,
-                                      choices=[dict(index=0, delta={"content": text}, finish_reason=finish)]))
-                yield packet(first)
-                assert release.wait(8)
-                yield packet(last)
-                yield packet("", "stop")
-                yield b"data: [DONE]\n\n"
+            yield packet({"role": "assistant", "content": first})
+            assert release.wait(8)
+            yield packet({"content": last})
+            yield packet({}, "stop")
+            yield b"data: [DONE]\n\n"
 
         def close(self):
             release.set()
@@ -65,12 +54,17 @@ def test_live_answer_prefix_and_stopped_history(tmp_path, monkeypatch, protocol,
     def send(transport, request):
         payload = json.loads(request.content)
         assert payload["stream"] is True and payload["model"] == selection["model"]
-        if protocol == "ark":
-            assert request.url.path.endswith("/responses")
-            assert any(row["type"] == "input_image" for row in payload["input"][0]["content"])
-        else:
-            assert request.url.path.endswith("/chat/completions") and "authorization" not in request.headers
-            assert any(row["type"] == "image_url" for row in payload["messages"][0]["content"])
+        assert request.url.path.endswith("/chat/completions")
+        assert ("authorization" in request.headers) == (protocol == "ark")
+        has_frame = any(part["type"] == "image_url" for message in payload["messages"]
+                        if isinstance(message.get("content"), list) for part in message["content"])
+        if not has_frame:
+            # Shared Supervisor chooses the same point frame tool before seeing the image.
+            assert '"timestamp_ms":200' in json.dumps(payload["messages"], ensure_ascii=False).replace("\\", "")
+            tool = {"index": 0, "id": "frame-1", "type": "function", "function": {
+                "name": "get_video_frame", "arguments": '{"timestamp_ms":200}'}}
+            wire = packet({"role": "assistant", "tool_calls": [tool]}) + packet({}, "tool_calls") + b"data: [DONE]\n\n"
+            return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=wire)
         return httpx.Response(200, headers={"content-type": "text/event-stream"}, stream=Wire())
 
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", send)
@@ -95,7 +89,7 @@ def test_live_answer_prefix_and_stopped_history(tmp_path, monkeypatch, protocol,
         assert workspace.askWatch("描述画面", 200)
         wait(lambda: len(workspace.watchMessages) == 2 and workspace.watchMessages[-1]["text"] == first)
         assert workspace.watchBusy and not release.is_set()
-        assert phases == ["QUEUED", "RETRIEVING", "EVALUATING", "RESPONDING"]
+        assert phases == ["QUEUED", "RETRIEVING", "RESPONDING"]
         if stop:
             workspace.stopWatch()
         else:

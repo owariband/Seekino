@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
-from threading import Condition
+from threading import Condition, Lock
 from uuid import uuid4
 
 from engine.rag.retrieval.contracts import EventIndexNotReadyError, SeriesNotReadyError
@@ -138,6 +138,22 @@ class Application:
         if slot and keys.get(slot):
             self.keys[slot] = keys[slot]
         self.library = self._open(self.profile, self.keys)
+        self._chat_execution = None
+        self._chat_execution_lock = Lock()
+
+    def chat_tools(self, inputs, control):
+        with self._chat_execution_lock:
+            if self._chat_execution is None:
+                from .chat_tools import DesktopChatTools
+                self._chat_execution = DesktopChatTools(self)
+            execution = self._chat_execution
+        return execution(inputs, control)
+
+    def _close_chat_execution(self):
+        execution = getattr(self, "_chat_execution", None)
+        if execution is not None:
+            execution.close()
+            self._chat_execution = None
 
     def _open(self, profile, keys, *, start=True):
         config, environ = profile.for_gateway(keys)
@@ -171,6 +187,7 @@ class Application:
             raise ValueError("请为此服务填写 API Key。")
         changed = current.raw != candidate.raw
         # SQLite owns an exclusive file lock. Drain readers and workers before reopening.
+        self._close_chat_execution()
         self.library.close()
         replacement = None
         try:
@@ -200,6 +217,14 @@ class Application:
     def call(self, action, args):
         library = self.library
         match action:
+            case "chatActivity":
+                # A status refresh must never create the optional Chat executor.
+                with self._chat_execution_lock:
+                    execution = self._chat_execution
+                    downloads = execution.downloads if execution is not None else None
+                    return {"downloadsActive": downloads is not None and any(
+                        row["state"] not in {"IMPORTED", "FAILED", "CANCELLED"} for row in downloads.list()
+                    )}
             case "episodeTimeline":
                 return library.episode_timeline(args["videoID"])
             case "episodeInterpret":
@@ -226,6 +251,7 @@ class Application:
                     return library.watch_history.delete(video, thread)
                 return library.watch_history.view(video, thread)
             case "close":
+                self._close_chat_execution()
                 library.close()
                 return None
             case "seriesList":
@@ -327,7 +353,7 @@ class Application:
             case _:
                 raise ValueError("未知的桌面应用操作")
 
-    def import_local(self, args, on_progress=None):
+    def import_local(self, args, on_progress=None, *, idempotency_key=None):
         library = self.library
         from server.storage.sqlite_index import DEFERRED_UPLOAD_PREFIX
         model_view = self.profile.view(self.keys)
@@ -349,8 +375,8 @@ class Application:
         ) + 1)
         # Expired or cancelled transfers keep their idempotency records. Only
         # a resumable session should reuse a key.
-        token = str(uuid4())
-        if pending:
+        token = idempotency_key or str(uuid4())
+        if pending and idempotency_key is None:
             token = library.transfer_token(pending.upload_session_id)
         elif model_view["mode"] == "new":
             token = DEFERRED_UPLOAD_PREFIX + token
@@ -369,7 +395,9 @@ class Application:
             raise
         finally:
             self._transfer_progress = None
-        return {"videoID": result.video_id}
+        return {"videoID": result.video_id, **(
+            {"parseTaskID": result.video_parse_task_id} if idempotency_key is not None else {}
+        )}
 
     def _report_transfer(self, stored, total):
         self._transfer_progress = stored / total
@@ -433,7 +461,7 @@ def _dispatch(action, args):
     if action == "open":
         enforce_single_process()
         if _application is not None:
-            _application.library.close()
+            _application.call("close", {})
             _application = None
         _application = Application(args["root"], args.get("keys", {}))
         return _application.profile.view(_application.keys)["credentials"]

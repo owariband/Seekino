@@ -148,6 +148,7 @@ class SupervisorRuntime:
         realtime_runtime: RealtimeUnderstandingRuntime | None = None,
         maximum_parallel_queries: int = 3,
         query_hook: QueryHook | None = None,
+        tool_provider: Callable[[RunInputs, ExecutionControl], list[AgentTool]] | None = None,
     ) -> None:
         if not 1 <= max_web_results <= 20:
             raise ValueError("max_web_results must be between 1 and 20")
@@ -185,6 +186,7 @@ class SupervisorRuntime:
         self._max_prompt_chars = max_prompt_chars
         self._maximum_parallel_queries = maximum_parallel_queries
         self._query_hook = query_hook
+        self._tool_provider = tool_provider
 
     @property
     def model_name(self) -> str:
@@ -1142,6 +1144,23 @@ class SupervisorRuntime:
                     "Returns verified context and coverage, not a final answer; explain it to the user."
                 ), args_schema=UnderstandCurrentVideoArguments, maximum_result_bytes=self._max_tool_result_bytes,
             ))
+        if self._tool_provider is not None:
+            known_names = {tool.name for tool in tools}
+            for supplied in self._tool_provider(inputs, control):
+                if supplied.name in known_names:
+                    raise ValueError(f"duplicate Supervisor tool: {supplied.name}")
+                known_names.add(supplied.name)
+
+                def invoke_operation(*args, _tool=supplied, **kwargs):
+                    with tool_lock:
+                        consume_tool_call()
+                        control.publish(inputs, {"type": "answer.progress", "phase": AnswerPhase.EVALUATING})
+                        return _tool.execute(*args, **kwargs)
+
+                tools.append(build_agent_tool(
+                    func=invoke_operation, name=supplied.name, description=supplied.description,
+                    args_schema=supplied.args_schema, maximum_result_bytes=self._max_tool_result_bytes,
+                ))
         attach_agent_tool_logging(
             tools, role="Supervisor", inputs=inputs, on_activity=accept_tool_activity,
         )

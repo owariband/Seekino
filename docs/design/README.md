@@ -104,6 +104,7 @@ Event / Sub-Chunk 的实施入口是 [sub-chunk-trd.md](02-agent-harness/sub-chu
 
 | Feature / 主题 | 文档 | 内容与定位 |
 |---|---|---|
+| 共享 Supervisor 与视频获取工具 | [Chat 视频获取与解析控制 TRD](03-product-reassessment/chat-video-ingestion-trd.md) | Desktop 与 Cloud 共用 `agent/chat/supervisor.py`；统一装配和能力管理，先在 Desktop 验收 Bilibili 获取、导入与解析控制。Cloud 暂不开放自动下载／Sandbox。2026-12-03 已接通共享 Supervisor 与受控全流程，真实模型短样本已完成搜索至解析索引、来源卡与原生回看，配置及失败样本边界见验收报告；状态见工作台 CHAT-INGEST-01。 |
 | 独立对话页布局 | [chat-sidebar-layout-trd.md](03-product-reassessment/chat-sidebar-layout-trd.md) | 左侧历史、居中草稿、简洁输入栏；依赖 #66，状态见工作台 CHAT-LAYOUT-01。 |
 | 回答中删除提示 | [chat-delete-hint-tooltip-trd.md](03-product-reassessment/chat-delete-hint-tooltip-trd.md) | 去掉历史列表常驻说明，复用垃圾桶的原生悬停提示，保留删除保护。 |
 | 公开课程解析期间的访问 | [公开观看、对话与逐集检索](03-product-reassessment/public-course-readiness-trd.md) | 显式公开、原片播放、零索引对话、按集覆盖和撤回校验。 |

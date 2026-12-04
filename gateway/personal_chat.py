@@ -12,6 +12,7 @@ from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import PrivateAttr
 
 from .personal_endpoint import PersonalModelTarget
+from .usage import ModelCallControlError, track_model_call
 
 
 class PersonalModelRequestError(RuntimeError):
@@ -26,10 +27,13 @@ class _PersonalChatModel(BaseChatModel):
     _target: PersonalModelTarget = PrivateAttr()
     _http: httpx.Client = PrivateAttr()
     _max_output: int = PrivateAttr()
+    _stream_enabled: bool = PrivateAttr(default=False)
+    _stream_client: object = PrivateAttr(default=None)
 
-    def __init__(self, target: PersonalModelTarget, http: httpx.Client, max_output: int):
+    def __init__(self, target: PersonalModelTarget, http: httpx.Client, max_output: int, *, stream: bool = False):
         super().__init__()
         self._target, self._http, self._max_output = target, http, max_output
+        self._stream_enabled = stream
 
     @property
     def _llm_type(self) -> str:
@@ -49,6 +53,8 @@ class _PersonalChatModel(BaseChatModel):
         tracker.capture_response(self._receipt)
 
     def _post(self, path: str, headers: dict, payload: dict, timeout: float | None) -> dict:
+        if self._stream_enabled and path == "/chat/completions":
+            return self._post_chat_stream(payload, timeout)
         url = self._target.base_url + path
         timeout = timeout if timeout is not None else self._http.timeout.read
         start = monotonic()
@@ -75,6 +81,46 @@ class _PersonalChatModel(BaseChatModel):
         self._receipt = {"model": data.get("model") or self._target.model_id, "usage": usage,
                          "request_id": response.headers.get("x-request-id")}
         return data
+
+    def _post_chat_stream(self, payload: dict, timeout: float | None) -> dict:
+        from openai import APIStatusError, OpenAI, omit
+        from .streaming.chat import request_chat_completion
+
+        target = self._target
+        key = target.api_key.get_secret_value()
+        if self._stream_client is None:
+            self._stream_client = OpenAI(
+                api_key=key or "unused", base_url=target.base_url, http_client=self._http,
+                max_retries=0,
+            )
+        options = {} if key else {"extra_headers": {"Authorization": omit}}
+        timeout = timeout if timeout is not None else self._http.timeout.read
+        start = monotonic()
+        with track_model_call(provider=target.protocol, model=target.model_id, operation="chat.completions") as call:
+            try:
+                response = request_chat_completion(
+                    self._stream_client.chat.completions, stream=True, usage_call=call,
+                    **payload, **options, timeout=timeout,
+                )
+            except APIStatusError as error:
+                detail = error.response.text[:4000].lower()
+                if (error.status_code not in {400, 422} or "max_completion_tokens" not in payload
+                        or "max_completion_tokens" not in detail
+                        or not any(word in detail for word in ("unsupported", "not supported", "unknown", "unrecognized", "extra", "unexpected"))):
+                    raise PersonalModelRequestError(f"模型接口返回 HTTP {error.status_code}") from None
+                remaining = timeout - (monotonic() - start)
+                if remaining <= 0:
+                    raise PersonalModelRequestError("模型响应超时") from None
+                legacy = {**payload}
+                legacy["max_tokens"] = legacy.pop("max_completion_tokens")
+                response = request_chat_completion(
+                    self._stream_client.chat.completions, stream=True, usage_call=call,
+                    **legacy, **options, timeout=remaining,
+                )
+            data = response.model_dump()
+            self._receipt = {"model": data.get("model") or target.model_id,
+                             "usage": data.get("usage"), "request_id": call.request_id}
+            return data
 
     def _generate(self, messages: list[BaseMessage], stop=None, run_manager=None, **kwargs) -> ChatResult:
         target = self._target
@@ -150,7 +196,7 @@ class _PersonalChatModel(BaseChatModel):
                 data = self._post("/chat/completions", headers, payload, timeout)
                 return _result(_convert_dict_to_message(data["choices"][0]["message"]))
             raise PersonalModelRequestError("未知模型接口协议")
-        except PersonalModelRequestError:
+        except (PersonalModelRequestError, ModelCallControlError):
             raise
         except (httpx.HTTPError, OSError):
             error = "无法连接模型接口"

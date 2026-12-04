@@ -190,7 +190,7 @@ Item {
             }
             Item { Layout.fillWidth: true }
             Tool { objectName: "libraryConversation"; text: qsTr("问 Kino"); glyph: "chat"; textSize: 12; outlined: true
-                enabled: workspace.series.length > 0; onClicked: libraryChat.open() }
+                onClicked: libraryChat.open() }
             Tool { text: qsTr("配置模型"); glyph: "sliders"; textSize: 12; symbolSize: 14; onClicked: searchPane.settingsRequested() }
         }
         }

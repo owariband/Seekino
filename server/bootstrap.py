@@ -7,7 +7,6 @@ from dataclasses import dataclass, field, replace
 from agent.chat.supervisor import SupervisorRuntime
 from agent.chat.query_hook import QueryHook
 from agent.chat.realtime_understanding import RealtimeUnderstandingRuntime
-from agent.chat.video_search.runtime import AgentRuntime
 from gateway.agent_model.context import ContextWindowPolicy
 from gateway.agent_model.deepagents import DeepAgentSessionStore
 from gateway.agent_model.factory import AgentModelFactory
@@ -19,7 +18,6 @@ from gateway.personal_endpoint import PersonalModelTarget
 from sqlalchemy.engine import make_url
 from gateway.query_hook import QueryHookModels
 from gateway.tracing import LangfuseTracing
-from gateway.web_search import WebSearcher
 
 from .video_services import build_video_services, build_video_consumer
 from .config import ServerSettings
@@ -53,7 +51,10 @@ from .service.realtime_understanding import RealtimeUnderstandingService
 from .service.upload import UploadService
 from .service.video_parse_media import VideoParseMediaService
 from .service.video_summarize import VideoSummarizeService
-from .service.video_frame_reader import VideoFrameReader
+from .service.chat_runtime import build_chat_runtime as assemble_chat_runtime
+from .config.chat_tools import load_chat_tools
+from .service.chat_tools import ChatTools, ToolContext
+from .service.chat_video_tools import register_video_tools
 from .service.video_retrieval import VideoParseRetrievalService
 
 _logger = logging.getLogger(__name__)
@@ -277,60 +278,13 @@ def _build_application_services(
     )
     construction_cleanup.callback(realtime_service.close)
     chat_model_name = settings.agent_chat_model or agent_model_config.model
-    def build_agent_runtime(agent_config: AgentServiceConfig, query_model) -> AgentRuntime:
-        frame_reader = VideoFrameReader(parse_persistence, artifact_store, get_video=library.get_video)
-        return AgentRuntime(
-            query_model,
-            retrieval.search,
-            event_retrieve=event_retrieval.search if event_retrieval is not None else None,
-            video_outline=library.get_video_outline,
-            series_overview=library.get_series_overview,
-            outline_evidence=parse_persistence.get_chunk_evidence,
-            frame_reader=frame_reader,
-            point_frame_reader=frame_reader,
-            frame_max_height=agent_config.frame_max_height,
-            maximum_frame_inspections=agent_config.maximum_frame_inspections,
-            max_model_calls_per_turn=agent_config.max_model_calls_per_turn,
-            max_tool_calls_per_turn=agent_config.max_tool_calls_per_turn,
-            limits_enabled=agent_config.limits_enabled,
-            max_prompt_chars=agent_config.max_prompt_chars,
-            max_tool_result_bytes=agent_config.max_tool_result_bytes,
-            max_read_chars_per_call=agent_config.max_read_chars_per_call,
-            max_catalog_items_per_page=agent_config.max_catalog_items_per_page,
-            stage_timeout_seconds=agent_config.stage_timeout_seconds,
-            execution_timeout_seconds=agent_config.execution_timeout_seconds,
-            total_timeout_enabled=agent_config.total_timeout_enabled,
-            retrieval_channel="lexical",
-        )
-    def build_supervisor_runtime(
-        video_runtime: AgentRuntime, agent_config: AgentServiceConfig, supervisor_model,
-    ) -> SupervisorRuntime:
-        return SupervisorRuntime(
-            video_runtime, supervisor_model,
-            WebSearcher(gateway_config.web_search),
-            realtime_runtime=RealtimeUnderstandingRuntime(
-                host=realtime_service,
-                execution_timeout_seconds=agent_config.execution_timeout_seconds,
-                max_prompt_chars=agent_config.max_prompt_chars,
-            ),
-            max_web_results=agent_config.web_search_max_results,
-            web_timeout_seconds=agent_config.web_search_timeout_seconds,
-            execution_timeout_seconds=agent_config.execution_timeout_seconds,
-            supervisor_timeout_seconds=agent_config.supervisor_timeout_seconds,
-            total_timeout_enabled=agent_config.total_timeout_enabled,
-            limits_enabled=agent_config.limits_enabled,
-            max_tool_result_bytes=agent_config.max_tool_result_bytes,
-            max_prompt_chars=agent_config.max_prompt_chars,
-            maximum_parallel_queries=agent_config.maximum_parallel_queries,
-            query_hook=QueryHook(
-                gateway_config.query_hook, QueryHookModels(gateway_config.query_hook),
-                decision_model=query_hook_model,
-                rewrite_model=rewrite_model,
-            ) if gateway_config.query_hook.enabled else None,
-        )
-
     if not independent_supervisor:
         supervisor_binding = supervisor_binding.model_copy(update={"model": chat_model_name, "reasoning_effort": None})
+
+    # Server currently supplies no download executor. Tools still pass through
+    # the shared registry, so enabling a flag alone cannot start local work.
+    chat_tools = ChatTools(load_chat_tools("server"), {})
+    register_video_tools(chat_tools)
 
     def build_chat_runtime(
         agent_config: AgentServiceConfig, *, binding: ModelBinding = supervisor_binding,
@@ -415,15 +369,28 @@ def _build_application_services(
         except BaseException:
             close_model(query_model)
             raise
-        query_runtime = None
         try:
-            query_runtime = build_agent_runtime(agent_config, query_model)
-            return build_supervisor_runtime(query_runtime, agent_config, supervisor_model)
+            return assemble_chat_runtime(
+                video=video, artifacts=artifact_store, agent_config=agent_config,
+                gateway_config=gateway_config, query_model=query_model,
+                supervisor_model=supervisor_model,
+                tool_provider=lambda inputs, control: chat_tools.tools(
+                    ToolContext(tenant_id=inputs["tenant_id"], permissions=frozenset(),
+                                control=control, series_ids=frozenset(inputs["series_ids"])),
+                    maximum_result_bytes=agent_config.max_tool_result_bytes,
+                ),
+                realtime_runtime=RealtimeUnderstandingRuntime(
+                    host=realtime_service,
+                    execution_timeout_seconds=agent_config.execution_timeout_seconds,
+                    max_prompt_chars=agent_config.max_prompt_chars,
+                ),
+                query_hook=QueryHook(
+                    gateway_config.query_hook, QueryHookModels(gateway_config.query_hook),
+                    decision_model=query_hook_model, rewrite_model=rewrite_model,
+                ) if gateway_config.query_hook.enabled else None,
+            )
         except BaseException:
-            if query_runtime is not None:
-                query_runtime.close()
-            else:
-                close_model(query_model)
+            close_model(query_model)
             close_model(supervisor_model)
             raise
 

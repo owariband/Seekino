@@ -118,6 +118,7 @@ def _iter_chat_chunks(
             )
 
     received_choice = False
+    assistant_role_seen = False
     terminal = False
     unregister = lambda: None
     unregister_startup = lambda: None
@@ -138,11 +139,25 @@ def _iter_chat_chunks(
                 check()
                 if first_sse_deadline is not None:
                     first_sse_deadline.received()
-                if not isinstance(chunk, ChatCompletionChunk):
-                    try:
-                        chunk = ChatCompletionChunk.model_validate(chunk.model_dump())
-                    except (AttributeError, TypeError, ValueError) as error:
-                        raise ModelFailureError("Chat completion stream returned an invalid delta") from error
+                try:
+                    # Compatible SDKs include null tool identity fields on later
+                    # argument fragments. They mean no update, not replacing the
+                    # previous function type/ID in OpenAI's delta accumulator.
+                    values = chunk.model_dump(exclude_none=True)
+                    for choice in values.get("choices", []):
+                        delta = choice.get("delta", {})
+                        role = delta.get("role")
+                        if role is not None:
+                            if role != "assistant":
+                                raise ValueError("Chat stream changed the assistant role")
+                            # Role is identity, not a text increment. Some
+                            # providers repeat it on every argument fragment.
+                            if assistant_role_seen:
+                                delta.pop("role")
+                            assistant_role_seen = True
+                    chunk = ChatCompletionChunk.model_validate(values)
+                except (AttributeError, TypeError, ValueError) as error:
+                    raise ModelFailureError("Chat completion stream returned an invalid delta") from error
                 usage_call.capture_response(chunk, include_usage=chunk.usage is not None)
                 record_model_event("sse", chunk)
                 for choice in chunk.choices:

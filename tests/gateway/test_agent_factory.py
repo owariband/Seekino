@@ -110,8 +110,8 @@ def test_factory_preserves_vision_capability_for_every_agent_transport(
 
 
 @pytest.mark.parametrize(("source", "adapter_name"), [
-    (CodexModelSourceConfig(), "CodexAgentModel"),
-    (ClaudeCodeModelSourceConfig(), "ClaudeAgentModel"),
+    (CodexModelSourceConfig(), "gateway.codex.agent.CodexAgentModel"),
+    (ClaudeCodeModelSourceConfig(), "gateway.claude_code.agent.ClaudeAgentModel"),
 ])
 @pytest.mark.parametrize(("builder_name", "run_name"), [
     ("build_structured", "run_structured"), ("build_loop", "run_agent_loop"),
@@ -131,7 +131,7 @@ def test_native_factory_does_not_restore_role_or_binding_context_limits(
 
         run_agent_loop = run_structured
 
-    monkeypatch.setattr(agent_factory, adapter_name, NativeModel)
+    monkeypatch.setattr(adapter_name, NativeModel)
     binding = ModelBinding(
         source="primary", model="configured-model", request_timeout_seconds=7,
         max_input_chars=5_000, max_output_tokens=1_024,
@@ -386,7 +386,7 @@ def test_codex_factory_shares_one_executor(
         calls.append(kwargs)
         return SimpleNamespace(provider_name="codex")
 
-    monkeypatch.setattr(agent_factory, "CodexAgentModel", build)
+    monkeypatch.setattr("gateway.codex.agent.CodexAgentModel", build)
     source = CodexModelSourceConfig(
         codex_bin="/opt/codex/bin/codex",
         max_concurrency=3,
@@ -417,7 +417,7 @@ def test_codex_factory_mcp_control_is_per_model_and_independent_of_builder(monke
             close=lambda: None,
         )
 
-    monkeypatch.setattr(agent_factory, "CodexAgentModel", build)
+    monkeypatch.setattr("gateway.codex.agent.CodexAgentModel", build)
     factory = agent_factory.AgentModelFactory(
         _agent_config(), {"primary": CodexModelSourceConfig()}, environ={},
     )
@@ -480,7 +480,7 @@ def test_claude_local_subscription_needs_no_api_key(
         received.append(kwargs)
         return SimpleNamespace(provider_name="claude_code")
 
-    monkeypatch.setattr(agent_factory, "ClaudeAgentModel", build)
+    monkeypatch.setattr("gateway.claude_code.agent.ClaudeAgentModel", build)
     source = ClaudeCodeModelSourceConfig(
         cli_path="/opt/claude/bin/claude",
         max_concurrency=2,
@@ -506,7 +506,7 @@ def test_claude_api_key_mode_resolves_named_environment_variable(
         received.update(kwargs)
         return SimpleNamespace(provider_name="claude_code")
 
-    monkeypatch.setattr(agent_factory, "ClaudeAgentModel", build)
+    monkeypatch.setattr("gateway.claude_code.agent.ClaudeAgentModel", build)
     source = ClaudeCodeModelSourceConfig(
         auth_mode="api_key",
         api_key_env="CUSTOM_ANTHROPIC_KEY",
@@ -973,11 +973,11 @@ def test_deep_agent_rejects_native_runtime_sources_without_changing_role_models(
     source: CodexModelSourceConfig | ClaudeCodeModelSourceConfig,
 ) -> None:
     monkeypatch.setattr(
-        agent_factory, "CodexAgentModel",
+        "gateway.codex.agent.CodexAgentModel",
         lambda **kwargs: SimpleNamespace(provider_name="codex", **kwargs),
     )
     monkeypatch.setattr(
-        agent_factory, "ClaudeAgentModel",
+        "gateway.claude_code.agent.ClaudeAgentModel",
         lambda **kwargs: SimpleNamespace(provider_name="claude_code", **kwargs),
     )
     factory = agent_factory.AgentModelFactory(
@@ -1098,7 +1098,7 @@ def test_codex_supervisor_factory_reuses_executor_and_native_context_controls(mo
         def close(self):
             self.closed += 1
 
-    monkeypatch.setattr(agent_factory, "CodexAgentModel", NativeModel)
+    monkeypatch.setattr("gateway.codex.agent.CodexAgentModel", NativeModel)
     binding = ModelBinding(
         source="primary", model="configured-model", supports_vision_input=True,
         request_timeout_seconds=7, max_output_tokens=1_024, max_input_chars=5_000,

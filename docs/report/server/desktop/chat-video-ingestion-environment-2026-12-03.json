@@ -1,0 +1,20 @@
+{
+  "platform": "Darwin",
+  "machine": "arm64",
+  "python": "3.12.16",
+  "packages": {
+    "deepagents": "0.7.23",
+    "yt-dlp": "2026.11.23",
+    "ddgs": "9.16.0",
+    "sqlite-vec": "0.1.6",
+    "av": "19.0.2",
+    "PySide6": "6.10.3"
+  },
+  "absent_modules": {
+    "pymysql": true,
+    "elasticsearch": true,
+    "redis": true,
+    "claude_agent_sdk": true,
+    "codex_sdk": true
+  }
+}
