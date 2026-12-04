@@ -43,10 +43,12 @@ import agent.chat.supervisor
 import gateway.agent_model.factory
 import server.service.chat_runtime
 import server.desktop.chat
+import server.desktop.mcp
+import server.api.chat_mcp
 from server.config.chat_tools import load_chat_tools
 assert load_chat_tools('desktop').execution_backend == 'local'
 assert load_chat_tools('server').execution_backend == 'disabled'
-for module in (agent.chat.supervisor, gateway.agent_model.factory, server.service.chat_runtime):
+for module in (agent.chat.supervisor, gateway.agent_model.factory, server.service.chat_runtime, server.api.chat_mcp):
     assert Path(module.__file__).is_relative_to(resources), module.__file__
 """
     result = subprocess.run([sys.executable, "-I", "-B", "-c", script, str(resources)],

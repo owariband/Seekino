@@ -128,7 +128,7 @@ def _job_item(detail):
 
 
 class Application:
-    def __init__(self, root, keys):
+    def __init__(self, root, keys, *, mcp_port=None):
         self._root = Path(root)
         self._preview_scope = sha256(os.fsencode(self._root.resolve())).hexdigest()
         self._transfer_progress = None
@@ -140,6 +140,23 @@ class Application:
         self.library = self._open(self.profile, self.keys)
         self._chat_execution = None
         self._chat_execution_lock = Lock()
+        self._mcp = None
+        self._mcp_port = mcp_port
+        try:
+            self._start_mcp()
+        except Exception:
+            self.library.close()
+            raise
+
+    def _start_mcp(self):
+        if self._mcp_port is not None:
+            from .mcp import DesktopMCP
+            self._mcp = DesktopMCP(self, self._mcp_port)
+
+    def _stop_mcp(self):
+        if self._mcp is not None:
+            self._mcp.close()
+            self._mcp = None
 
     def chat_tools(self, inputs, control):
         with self._chat_execution_lock:
@@ -187,6 +204,7 @@ class Application:
             raise ValueError("请为此服务填写 API Key。")
         changed = current.raw != candidate.raw
         # SQLite owns an exclusive file lock. Drain readers and workers before reopening.
+        self._stop_mcp()
         self._close_chat_execution()
         self.library.close()
         replacement = None
@@ -207,11 +225,13 @@ class Application:
                 else:
                     current.persist()
             self.library = self._open(self.profile, self.keys)
+            self._start_mcp()
             raise
         slot = watch_view(self._root, candidate, self.keys)["watchCredentialName"]
         if slot:
             keys[slot] = args.get("keys", {}).get(slot, self.keys.get(slot, ""))
         self.library, self.profile, self.keys = replacement, candidate, keys
+        self._start_mcp()
         return candidate.view(keys) | watch_view(self._root, candidate, keys)
 
     def call(self, action, args):
@@ -251,6 +271,7 @@ class Application:
                     return library.watch_history.delete(video, thread)
                 return library.watch_history.view(video, thread)
             case "close":
+                self._stop_mcp()
                 self._close_chat_execution()
                 library.close()
                 return None
@@ -463,7 +484,7 @@ def _dispatch(action, args):
         if _application is not None:
             _application.call("close", {})
             _application = None
-        _application = Application(args["root"], args.get("keys", {}))
+        _application = Application(args["root"], args.get("keys", {}), mcp_port=args.get("mcpPort"))
         return _application.profile.view(_application.keys)["credentials"]
     if _application is None:
         raise RuntimeError("资料库尚未打开")

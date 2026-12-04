@@ -1,6 +1,6 @@
 # 1. 问题与现状
 
-需求：Desktop 自主选材闭环与本地 MCP。日期：2026-12-04。分支：`feat/desktop-collection-mcp`。PR：创建后回填，目标 `dev`。
+需求：Desktop 自主选材闭环与本地 MCP。日期：2026-12-04。分支：`feat/desktop-collection-mcp`。PR：[#197](https://github.com/owariband/Seekino/pull/197)，目标 `dev`。
 
 依赖 [Chat 视频导入](chat-video-ingestion-trd.md)（[#194](https://github.com/owariband/Seekino/pull/194)）、[OpenCLI 调研](chat-opencli-research-trd.md)（[#195](https://github.com/owariband/Seekino/pull/195)）、[共享装配与参数](chat-harness-parameters-trd.md)（[#196](https://github.com/owariband/Seekino/pull/196)），三者已依序合入 dev。
 

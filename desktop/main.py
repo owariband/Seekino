@@ -140,6 +140,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--verify-library", nargs=2, metavar=("LIBRARY", "QUERY"))
     parser.add_argument("--library", type=Path, help="use a specific local library directory")
+    parser.add_argument("--mcp-port", type=int, help="enable local MCP on this port (0 selects a free port)")
     args = parser.parse_args()
     basedir = Path(__file__).resolve().parent
     # Explicit paths also support a moved/copied .app and a Windows user directory with spaces.
@@ -169,7 +170,7 @@ def main():
         return run(app, Path(root), query)
     from .embedding_download import EmbeddingDownload
     from .qt_controller import Workspace
-    workspace = Workspace(args.library)
+    workspace = Workspace(args.library, mcp_port=args.mcp_port)
     download = EmbeddingDownload(app)
     download.ready.connect(workspace.refreshLocalEmbedding)
     app.aboutToQuit.connect(download.shutdown)

@@ -1,0 +1,116 @@
+"""Real topic collection. Credentials and OpenCLI command are supplied by the host."""
+import argparse
+from dataclasses import asdict
+import json
+import logging
+import os
+from pathlib import Path
+import sys
+from threading import Event
+from time import monotonic
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[5]
+sys.path.insert(0, str(ROOT))
+from server.desktop.host import enforce_single_process
+enforce_single_process()
+from server.desktop.app import Application
+from server.service.chat_tools import ChatTools
+
+parser = argparse.ArgumentParser()
+parser.add_argument("mode", choices=["chat", "mcp"])
+parser.add_argument("--output", type=Path, required=True)
+parser.add_argument("--max-duration-seconds", type=int, default=60)
+args = parser.parse_args()
+args.output.mkdir(parents=True, exist_ok=True)
+library = args.output / "library"
+library.mkdir(exist_ok=True)
+document = yaml.safe_load((ROOT / "deploy/cloud/models.example.yaml").read_text())
+document["models"]["vision"]["reasoning_effort"] = "none"
+(library / "models.yaml").write_text(yaml.safe_dump(document, allow_unicode=True, sort_keys=False))
+keys = {name: os.environ[name] for name in ("ARK_API_KEY", "DEEPSEEK_API_KEY") if name in os.environ}
+question = (f"请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 {args.max_duration_seconds} 秒，"
+            "组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，"
+            "跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。")
+report = {"mode": args.mode, "question": question, "events": []}
+started = monotonic()
+
+
+def record(kind, **values):
+    row = {"kind": kind, "elapsed_s": round(monotonic() - started, 3), **values}
+    report["events"].append(row)
+    serialized = json.dumps(report, ensure_ascii=False, indent=2, default=str)
+    for key in keys.values():
+        serialized = serialized.replace(key, "<redacted>")
+    (args.output / "report.json").write_text(serialized)
+    print(json.dumps({k: v for k, v in row.items() if k not in {"result", "text"}}, ensure_ascii=False, default=str)[:1800], flush=True)
+
+
+original_invoke = ChatTools.invoke
+
+
+def invoke(self, name, arguments, context):
+    record("tool_start", name=name, arguments=arguments)
+    result = original_invoke(self, name, arguments, context)
+    record("tool_end", name=name, success=result.success, result=result.payload)
+    return result
+
+
+ChatTools.invoke = invoke
+from gateway.agent_model.deepagents import _GatewayChatModel
+original_generate = _GatewayChatModel._generate
+
+
+def generate(self, *params, **kwargs):
+    result = original_generate(self, *params, **kwargs)
+    for item in result.generations:
+        record("model_usage", usage=item.message.usage_metadata,
+               tools=[call["name"] for call in item.message.tool_calls])
+    return result
+
+
+_GatewayChatModel._generate = generate
+from gateway.agent_model.factory import AgentModelFactory
+original_controls = AgentModelFactory._controls
+
+
+def controls(self, **kwargs):
+    values = original_controls(self, **kwargs)
+    record("effective_controls", model=kwargs["model"], max_output_tokens=values["max_output_tokens"],
+           context=asdict(values["context_window_policy"]))
+    return values
+
+
+AgentModelFactory._controls = controls
+
+
+class Trace(logging.Handler):
+    def emit(self, row):
+        message = row.getMessage()
+        if "agent_tool_completed" in message:
+            record("tool_trace", message=message[:1800])
+
+
+logger = logging.getLogger("agent.chat.common.tool")
+logger.setLevel(logging.INFO)
+logger.addHandler(Trace())
+app = Application(library, keys, **({"mcp_port": 0} if args.mode == "mcp" else {}))
+try:
+    record("started", mode=args.mode)
+    if args.mode == "chat":
+        report["answer"] = app.call("askLibrary", {"question": question, "seriesIDs": [], "threadID": ""})
+        record("turn_end", failed=bool(report["answer"].get("watchFailure")), text=report["answer"].get("text"))
+    else:
+        record("mcp_ready", endpoint_file=str(app._mcp.path))
+        while not (args.output / "stop").exists():
+            Event().wait(.5)
+    report["series"] = app.call("seriesList", {})
+    report["tasks"] = app.call("tasks", {})
+    if args.mode == "chat":
+        sources = report["answer"].get("watch", {}).get("messages", [{}])[-1].get("sources", [])
+        report["sources"] = [asdict(app.library.open_result(source["sourceRef"])) for source in sources]
+    record("verified", series_count=len(report["series"]), statuses=[task["status"] for task in report["tasks"]])
+finally:
+    app.call("close", {})
+    record("closed")

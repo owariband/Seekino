@@ -3040,4 +3040,12 @@ micrograd v5 共 146 块，整集 90 分 04.884 秒。调度反复锁取候选�
 
 修复让 Desktop 父子共用 Gateway 工厂，默认0.85、显式null保留静态；步数继承SDK，输出取所选模型与明确限额。回归覆盖模型切换、缓存与失败回退。真实参数已观察到，但本轮选材因浏览器扩展断开中断。近满窗质量和恢复连接后的选材仍待验，当前状态见[工作台](workbench.html)。[TRD](../design/03-product-reassessment/chat-harness-parameters-trd.md) · [证据](../report/gateway/agent_model/chat-harness-parameters-20261204/README.md)
 
+### DESKTOP-COLLECTION-MCP-01　检索范围固定在轮次开始，新增素材无法当轮核验或经本地 MCP 操作
+
+2026-12-04，#194–#196 已合入 dev。选材与下载解析已有分段证据，但空库新建系列后，Supervisor 工具及回答保存的范围仍是旧快照，导致同轮检索和持久卡片回看无法完成；Desktop 也没有本地 MCP 入口。
+
+本次让共享 Supervisor 在检索前读取宿主可信范围，完成回答时把该范围保存到既有字段。仅“全部资料库”允许包含新增系列，显式选择继续限制访问。Desktop 的可选 loopback MCP 由应用管理生命周期，工具 schema、权限与执行复用 ChatTools；来源读取复用本地服务。隔离库回归已穿过导入、解析、检索和来源卡片；真实试点继续保留平台、模型决策与耗时证据。
+
+验收必须分别证明主题 Chat 与 Codex MCP 的选材、成系列、下载、解析索引和来源回看；不能用工具列表或模拟结果代替。下载仍只有进程内恢复，跨重启自动续采尚未提供。[主设计](../design/03-product-reassessment/desktop-collection-mcp-trd.md) · [工作台](workbench.html) · [PR #197](https://github.com/owariband/Seekino/pull/197)
+
 2026-12-04 同日补充：#196 继续移除 Desktop 与 Bootstrap 重复的预算和模型构造，统一经共享 Chat 装配入口；旧个人连接进入 Gateway 工厂。最新226项与17项交叉分组回归通过，真实选材复验边界不变。

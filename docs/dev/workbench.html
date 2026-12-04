@@ -6285,7 +6285,7 @@ dialog::backdrop{background:rgba(20,20,19,.28)}
    "status": "done",
    "priority": "unset",
    "description": "Desktop 与 Cloud 共用 agent/chat/supervisor.py，通过统一装配和能力管理接入工具。先在 Desktop 验收 Bilibili 查找、下载、导入与解析控制；Cloud 暂不开放自动下载与 Sandbox，收费授权来源待接入。",
-   "next": "PR #194 待审查合并；Windows、签名安装包与80秒默认推理配置复验另行安排。",
+   "next": "2026-12-04 已依序合入 dev；原主题采集与 Desktop MCP 闭环继续在 #197 验收。",
    "verification": "2026-12-03 共享 Supervisor 与统一工具校验已接通，Cloud无下载执行器。真实9.199秒Bilibili样本搜索至来源卡83.462秒，57.473秒解析索引完成；Schema修复后同Pro解析两猫正确，Qt来源点击/解码85→256ms通过。83项Desktop、297项共享/Cloud、59项最新界面/策略、39项恢复、171项Schema回归及2项最终全流程通过，各组有交集。",
    "updatedAt": "2026-12-03",
    "tags": [
@@ -6334,7 +6334,7 @@ dialog::backdrop{background:rgba(20,20,19,.28)}
    "status": "done",
    "priority": "unset",
    "description": "macOS 源码 Desktop 在共享 Supervisor 中发现 OpenCLI 命令和 Skill，从主题自行搜索、读字幕、比较候选。Cloud 暂不开放执行服务；长期收集与 Desktop MCP 写入另行处理。",
-   "next": "先合并 #194，再将 #195 向 dev 集成；Windows、安装包及多主题质量另行验收。",
+   "next": "2026-12-04 已依序合入 dev；原主题采集与 Desktop MCP 闭环继续在 #197 验收。",
    "verification": "2026-12-03 最终共享 Harness 试点：11 次模型调用的 max_model_calls 均为 None，115.278 秒完成一次搜索、四次字幕请求（三次成功）、六次长结果读取和两段推荐。Desktop 42 项、共享及 Server 装配 209 项回归通过，两组有交集。已撤回 24/96 特例；自动字幕、抽读和未看画面的边界见报告。",
    "updatedAt": "2026-12-03",
    "tags": [
@@ -6377,7 +6377,7 @@ dialog::backdrop{background:rgba(20,20,19,.28)}
    "status": "verifying",
    "priority": "unset",
    "description": "Desktop 与 Cloud 共用 Chat 模型装配入口，注册 HTTP 与旧个人连接均经过 Gateway 工厂；图步数继承 SDK，输出遵循模型配置和显式限额。",
-   "next": "参数回归已通过；恢复测试浏览器扩展后补选材复验，依赖 #194、#195 后向 dev 集成。",
+   "next": "2026-12-04 已依序合入 dev；原主题采集与 Desktop MCP 闭环继续在 #197 验收。",
    "verification": "2026-12-04：1000000 容量映射 850000 触发，父子共享一次发现；真实 Ark 输出8192、窗口128000来自绑定回退。Gateway/配置531项通过，3条既有失败在基线复现；真实选材因扩展未连接中断。同日共享装配回归226项、Desktop与共享入口17项通过，分组有交集。",
    "updatedAt": "2026-12-04",
    "tags": [
@@ -6405,6 +6405,41 @@ dialog::backdrop{background:rgba(20,20,19,.28)}
      "label": "参数与失败证据",
      "kind": "source",
      "url": "https://github.com/owariband/Seekino/blob/fix/chat-harness-parameters/docs/report/gateway/agent_model/chat-harness-parameters-20261204/README.md"
+    }
+   ]
+  },
+  {
+   "id": "DESKTOP-COLLECTION-MCP-01",
+   "title": "Desktop 单主题采集与本地 MCP 闭环",
+   "category": "chat",
+   "type": "requirement",
+   "status": "progressing",
+   "priority": "unset",
+   "description": "共享 Supervisor 同轮检索新增素材；本地 MCP 复用 ChatTools、下载、解析和来源核验。",
+   "next": "完成真实 Bilibili Chat 与 Codex MCP 试点，记录选材证据、解析状态和原片回看。",
+   "verification": "2026-12-04：Desktop 22项、共享266项、MCP与打包11项回归通过，分组有交集。真实平台试点执行中。",
+   "updatedAt": "2026-12-04",
+   "tags": [
+    "Desktop",
+    "MCP",
+    "OpenCLI"
+   ],
+   "related": [
+    "CHAT-INGEST-01",
+    "CHAT-OPENCLI-01",
+    "CHAT-HARNESS-PARAMS-01"
+   ],
+   "branch": "feat/desktop-collection-mcp",
+   "links": [
+    {
+     "label": "PR #197",
+     "kind": "pr",
+     "url": "https://github.com/owariband/Seekino/pull/197"
+    },
+    {
+     "label": "TRD",
+     "kind": "trd",
+     "url": "https://github.com/owariband/Seekino/blob/feat/desktop-collection-mcp/docs/design/03-product-reassessment/desktop-collection-mcp-trd.md"
     }
    ]
   }
