@@ -1,6 +1,6 @@
 # 1. 问题与现状
 
-2026-12-04，分支 `fix/chat-harness-parameters`，PR 待创建。依赖 [OpenCLI PR #195](https://github.com/owariband/Seekino/pull/195) 与 [共享 Desktop Chat PR #194](https://github.com/owariband/Seekino/pull/194)，按 #194 → #195 → 本修复合入 dev；不发布或部署。
+2026-12-04，分支 `fix/chat-harness-parameters`，[PR #196](https://github.com/owariband/Seekino/pull/196)。依赖 [OpenCLI PR #195](https://github.com/owariband/Seekino/pull/195) 与 [共享 Desktop Chat PR #194](https://github.com/owariband/Seekino/pull/194)，按 #194 → #195 → 本修复合入 dev；不发布或部署。
 
 目标是 Chat 的 Harness 参数参照项目锁定的 Deep Agents 0.7.23，并让 Desktop 接入已有动态压缩。已有 [动态容量设计](chat-model-context-compaction-trd.md) 和 [父子配置继承修复](chat-model-config-inheritance-trd.md) 仍在代码中；Cloud 2026-11 的动态容量证据不应被描述成“改回静态”。
 

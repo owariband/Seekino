@@ -1,6 +1,6 @@
 # Chat Harness 参数与 Desktop 动态压缩接线 · 2026-12-04
 
-对应[修复设计](../../../../design/03-product-reassessment/chat-harness-parameters-trd.md)，依赖 #195。环境为 macOS arm64、Python 3.12、项目锁定的 Deep Agents 0.7.23。没有启动 MySQL／ES／Redis、迁移用户库或部署应用。
+对应[修复设计](../../../../design/03-product-reassessment/chat-harness-parameters-trd.md)，[PR #196](https://github.com/owariband/Seekino/pull/196)，依赖 #195。环境为 macOS arm64、Python 3.12、项目锁定的 Deep Agents 0.7.23。没有启动 MySQL／ES／Redis、迁移用户库或部署应用。
 
 ## 根因与改动
 
