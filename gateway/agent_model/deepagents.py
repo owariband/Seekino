@@ -76,6 +76,7 @@ register_harness_profile(
 def _count_context_tokens(messages: Sequence[BaseMessage], *, tools: Sequence[Any] | None = None) -> int:
     rendered = convert_to_openai_messages(list(messages))
     payload = [rendered] if isinstance(rendered, dict) else rendered
+    _copy_assistant_reasoning(messages, payload)
     specs = [_function_tool_spec(tool) if isinstance(tool, BaseTool) else tool for tool in tools or []]
     return measure_context(payload, specs).estimated_tokens
 
@@ -260,6 +261,7 @@ class _GatewayChatModel(BaseChatModel):
                     max_output_tokens=(adapter._fallback_max_output_tokens if fallback else adapter.max_output_tokens),
                     stream=adapter._fallback_stream if fallback else adapter._stream,
                     temperature=adapter._fallback_temperature if fallback else adapter.temperature,
+                    reasoning_effort=adapter._fallback_reasoning_effort if fallback else adapter.reasoning_effort,
                     tools=tools, messages=payload,
                     tool_specs=specs or None, tool_choice="auto" if specs else None,
                     timeout=min(request_timeout, adapter._fallback_request_timeout_seconds if fallback else adapter._request_timeout_seconds),
@@ -302,8 +304,7 @@ class _GatewayChatModel(BaseChatModel):
             })
         message = AIMessage(
             content=assistant.get("content") or "", tool_calls=tool_calls,
-            additional_kwargs={"reasoning_content": assistant["reasoning_content"]}
-            if "reasoning_content" in assistant else {},
+            additional_kwargs={field: assistant[field] for field in ("reasoning_content", "encrypted_content") if field in assistant},
         )
         if usage and usage[-1].usage is not None:
             tokens = usage[-1].usage

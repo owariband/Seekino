@@ -229,9 +229,10 @@ def _copy_assistant_reasoning(
 ) -> None:
     for source, target in zip(messages, rendered):
         if isinstance(source, AIMessage) and target.get("role") == "assistant":
-            reasoning = source.additional_kwargs.get("reasoning_content")
-            if isinstance(reasoning, str):
-                target["reasoning_content"] = reasoning
+            for field in ("reasoning_content", "encrypted_content"):
+                value = source.additional_kwargs.get(field)
+                if isinstance(value, str):
+                    target[field] = value
 
 
 def _log_context_window_update(
@@ -535,7 +536,6 @@ def _validated_agent_turn(
             f"{provider_label} tool_calls response contained no tool calls"
         )
 
-    reasoning_content = getattr(message, "reasoning_content", None)
     new_tool_call_ids: set[str] = set()
     rendered_calls: list[dict[str, Any]] = []
     validated_calls: list[
@@ -647,8 +647,10 @@ def _validated_agent_turn(
     assistant_message = {
         "role": "assistant", "content": content, "tool_calls": rendered_calls,
     }
-    if isinstance(reasoning_content, str):
-        assistant_message["reasoning_content"] = reasoning_content
+    for field in ("reasoning_content", "encrypted_content"):
+        value = getattr(message, field, None)
+        if isinstance(value, str):
+            assistant_message[field] = value
     return finish_reason, content, assistant_message, validated_calls
 
 
