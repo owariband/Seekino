@@ -79,6 +79,25 @@ def test_sdk_owns_tool_loop_and_exposes_only_virtual_read_file():
     model.confirm_turn("conversation", "answer", "Approved stored answer.")
 
 
+def test_sdk_recursion_default_is_not_overridden(monkeypatch):
+    import gateway.agent_model.deepagents as module
+    original = module.create_deep_agent
+    observed = []
+
+    def create(**kwargs):
+        graph = original(**kwargs)
+        invoke = graph.invoke
+        def run(inputs, config, **options):
+            observed.append(graph.config["recursion_limit"])
+            assert "recursion_limit" not in config
+            return invoke(inputs, config, **options)
+        return SimpleNamespace(get_state=graph.get_state, update_state=graph.update_state, invoke=run)
+
+    monkeypatch.setattr(module, "create_deep_agent", create)
+    assert _run(_model(ScriptedModel(responses=[AIMessage(content="Done.")]))) == ["Done."]
+    assert observed == [9_999]
+
+
 def test_visible_text_with_tool_calls_precedes_tool_execution_without_exposing_reasoning():
     events = []
     tool = StructuredTool.from_function(

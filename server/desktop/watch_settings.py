@@ -128,7 +128,7 @@ def watch_connection(root, profile, keys):
         source_name = "desktop_watch"
         config.model_sources[source_name] = source
         config.normalized_models["vision"] = ModelBinding(source=source_name, model=form["model"],
-            supports_vision_input=True, stream=False, request_timeout_seconds=60, max_output_tokens=2048)
+            supports_vision_input=True, stream=False, request_timeout_seconds=60)
         if slot:
             environ[slot] = keys[slot]
     return config, environ

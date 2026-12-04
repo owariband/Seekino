@@ -61,6 +61,8 @@
 
 ## Gateway
 
+[2026-12-04 Chat Harness 参数与 Desktop 动态接线](gateway/agent_model/chat-harness-parameters-20261204/README.md)：上游步数、所选模型输出预算、HTTP 父子容量发现的修复；真实参数与浏览器断连失败分别记录。
+
 [2026-11-15 Chat 子 Agent 模型配置继承修复](gateway/agent_model/chat-model-config-inheritance-20261115/README.md)：Server 按当前 Supervisor 选择装配父子模型与请求／输出／字符／容量控制，Gateway 对 API builder 共用动态解析；202＋136 项唯一测试与当前 Cloud 配置预检通过，修复关联 PR #171，未部署，未做修复后回放。
 
 [2026-11-03 Flash逐块费用、耗时与质量审计](gateway/deepseek-flash-chunk-audit-20261103.md)，附[117块及115个Refine区间明细](gateway/deepseek-flash-chunk-audit-20261103.html)。只读真实任务；区分none／low、共享Refine费用、原话丢失和时间错配，不把结构通过写成质量通过。

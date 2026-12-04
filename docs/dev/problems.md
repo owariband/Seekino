@@ -3033,3 +3033,9 @@ micrograd v5 共 146 块，整集 90 分 04.884 秒。调度反复锁取候选�
 试点发现 Desktop 复用的示例配置打开了旧六次业务调用限制。中途提高到 24/96 的特例已撤回，最终将示例与共享 `limits_enabled: false` 默认对齐；真实模型调用记录显示上限为 None，循环由 Deep Agents 执行。最终 115.278 秒内完成主题搜索、四次字幕请求（三次成功）、六次分段读取与两段视频推荐。内容来自自动字幕，部分为抽读，画面与学习效果没有验收。
 
 验收边界是 macOS 源码 Desktop Chat 的平台取证和单主题选材；完整长期收集任务、Desktop MCP 写入与发布安装包不在此项完成范围。[主设计](../design/03-product-reassessment/chat-opencli-research-trd.md) · [验收报告](../report/server/desktop/opencli-2026-12-03/README.md) · [工作台](workbench.html) · [PR #195](https://github.com/owariband/Seekino/pull/195)
+
+### CHAT-HARNESS-PARAMS-01　Desktop 绕过模型容量解析，动态压缩与输出配置未生效
+
+2026-12-04。Cloud 的动态容量实现没有撤销，但 Desktop HTTP 模型直接构造个人客户端，未进入共享 factory；vision 绑定也未开启 supervisor 的比例策略。另有共享图步数1000000覆盖、观看输出2048与示例runtime4096覆盖。
+
+修复让 Desktop 父子共用 Gateway 工厂，默认0.85、显式null保留静态；步数继承SDK，输出取所选模型与明确限额。回归覆盖模型切换、缓存与失败回退。真实参数已观察到，但本轮选材因浏览器扩展断开中断。近满窗质量和恢复连接后的选材仍待验，当前状态见[工作台](workbench.html)。[TRD](../design/03-product-reassessment/chat-harness-parameters-trd.md) · [证据](../report/gateway/agent_model/chat-harness-parameters-20261204/README.md)

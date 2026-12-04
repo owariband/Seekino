@@ -443,7 +443,7 @@ class DeepAgentsSupervisorModel:
                 check_control()
             remaining()
 
-        config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 1_000_000}
+        config = {"configurable": {"thread_id": thread_id}}
         with self.session_store.thread_lock(thread_id), ExitStack() as stack:
             check()
             if thread_id in self.session_store.pending:

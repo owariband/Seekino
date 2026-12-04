@@ -600,6 +600,44 @@ def _ratio_binding(**updates: object) -> ModelBinding:
     return ModelBinding(**values)
 
 
+@pytest.mark.parametrize("protocol", ["openai_chat", "openai_responses", "anthropic_messages", "gemini"])
+@pytest.mark.parametrize("metadata", [True, False])
+def test_registered_http_models_share_dynamic_policy_and_discovery(monkeypatch, protocol, metadata):
+    from gateway import personal_models
+    from gateway.config import ChatAPISourceConfig
+    calls, discoveries = [], []
+    def discover(*args, **kwargs):
+        discoveries.append((args, kwargs))
+        if not metadata:
+            raise ValueError("no model metadata")
+        return {"role-model": 1_000_000, "another-model": 500_000}
+    def build(target, **options):
+        calls.append((target, options))
+        return SimpleNamespace()
+    monkeypatch.setattr(agent_factory, "discover_model_context_windows", discover)
+    monkeypatch.setattr(personal_models, "build_personal_structured", build)
+    monkeypatch.setattr(personal_models, "build_personal_supervisor", build)
+    source = ChatAPISourceConfig(protocol=protocol, base_url="https://models.example/v1")
+    factory = agent_factory.AgentModelFactory(_agent_config(), {"primary": source},
+        binding=_ratio_binding(), allow_local_endpoints=False)
+    try:
+        factory.build_structured(**_build_arguments())
+        factory.build_deep_agent(**_build_arguments())
+        expected = 1_000_000 if metadata else 262_144
+        assert len(discoveries) == 1
+        assert discoveries[0][0][0] == protocol
+        assert discoveries[0][1] == {"allow_local": False}
+        assert calls[0][1]["context_window_policy"] == calls[1][1]["context_window_policy"]
+        policy = calls[0][1]["context_window_policy"]
+        assert policy.context_window_tokens == expected
+        assert policy.auto_compact_tokens == int(expected * 0.85)
+        factory.build_deep_agent(**{**_build_arguments(), "model": "another-model"})
+        assert len(discoveries) == 2
+        assert calls[-1][1]["context_window_policy"].context_window_tokens == (500_000 if metadata else 262_144)
+    finally:
+        factory.close()
+
+
 def _install_deep_agent_capture(monkeypatch):
     calls: list[dict[str, object]] = []
 

@@ -6368,6 +6368,40 @@ dialog::backdrop{background:rgba(20,20,19,.28)}
      "url": "https://github.com/owariband/Seekino/blob/feat/chat-opencli-research/deploy/desktop-opencli.md"
     }
    ]
+  },
+  {
+   "id": "CHAT-HARNESS-PARAMS-01",
+   "title": "Desktop 复用动态容量与 Harness 默认参数",
+   "category": "chat",
+   "type": "requirement",
+   "status": "verifying",
+   "priority": "unset",
+   "description": "HTTP 与 Ark 父子通过同一 Gateway 工厂解析容量，默认 0.85；图步数继承 SDK，输出遵循模型配置和显式限额。",
+   "next": "参数回归已通过；恢复测试浏览器扩展后补选材复验，依赖 #194、#195 后向 dev 集成。",
+   "verification": "2026-12-04：1000000 容量映射 850000 触发，父子共享一次发现；真实 Ark 输出8192、窗口128000来自绑定回退。Gateway/配置531项通过，3条既有失败在基线复现；真实选材因扩展未连接中断。",
+   "updatedAt": "2026-12-04",
+   "tags": [
+    "Desktop",
+    "Harness",
+    "动态压缩"
+   ],
+   "related": [
+    "CHAT-OPENCLI-01",
+    "CHAT-COMPACT-01"
+   ],
+   "branch": "fix/chat-harness-parameters",
+   "links": [
+    {
+     "label": "TRD",
+     "kind": "trd",
+     "url": "https://github.com/owariband/Seekino/blob/fix/chat-harness-parameters/docs/design/03-product-reassessment/chat-harness-parameters-trd.md"
+    },
+    {
+     "label": "参数与失败证据",
+     "kind": "source",
+     "url": "https://github.com/owariband/Seekino/blob/fix/chat-harness-parameters/docs/report/gateway/agent_model/chat-harness-parameters-20261204/README.md"
+    }
+   ]
   }
  ]
 }</script>

@@ -556,6 +556,7 @@ class GatewayClient:
             environ=self._environ, binding=binding,
             codex_executor=self._codex_executor(binding.source),
             supervisor_sessions=self._supervisor_sessions,
+            allow_local_endpoints=self._allow_local_endpoints,
         ))
 
     def create(
