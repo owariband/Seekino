@@ -53,7 +53,7 @@ def test_auto_compact_ratio_rejects_invalid_values_at_configuration_boundary(val
         ModelBinding.model_validate({"source": "source", "model": "model", "auto_compact_ratio": value})
 
 
-def test_auto_compact_ratio_is_optional_and_survives_resolution():
+def test_auto_compact_ratio_defaults_to_harness_trigger_and_preserves_explicit_null():
     data = payload()
     data["supervisor_harness"] = "deepagents"
     data["models"]["supervisor"] = deepcopy(data["models"]["agent"])
@@ -64,8 +64,10 @@ def test_auto_compact_ratio_is_optional_and_survives_resolution():
 
     assert binding.auto_compact_ratio == 0.85
     assert config.resolve_model_binding(ModelBinding.model_validate_json(binding.model_dump_json()), environ={}) == binding
-    assert config.resolve_model_binding("agent", environ={}).auto_compact_ratio is None
-    assert "auto_compact_ratio" not in config.resolve_model_binding("agent", environ={}).model_dump()
+    assert config.resolve_model_binding("agent", environ={}).auto_compact_ratio == 0.85
+    binding = ModelBinding(source="source", model="model", auto_compact_ratio=None)
+    assert ModelBinding.model_validate_json(binding.model_dump_json()).auto_compact_ratio is None
+    assert config.resolve_model_binding("agent", environ={}).model_dump()["auto_compact_ratio"] == 0.85
 
 
 @pytest.mark.parametrize("kind,source", [

@@ -11,11 +11,35 @@ from .personal_endpoint import PersonalModelTarget, personal_http_client
 
 if TYPE_CHECKING:
     from .agent_model.deepagents import DeepAgentsSupervisorModel, DeepAgentSessionStore
+    from .agent_model.factory import AgentModelFactory
+    from .config import ModelBinding
 
 
 class _PersonalStructured(OpenAIStructuredToolAgentModel):
     def close(self) -> None:
         self._chat_model.close()
+
+
+def build_personal_factory(target: PersonalModelTarget, *, binding: ModelBinding,
+                           session_store: DeepAgentSessionStore, allow_local: bool) -> AgentModelFactory:
+    """Adapt legacy personal selections to the same registered-model factory."""
+    from .agent_model.factory import AgentModelFactory
+    from .config import AgentModelConfig, ChatAPISourceConfig
+
+    binding = binding.model_copy(update={
+        "source": "personal", "model": target.model_id, "fallback": None,
+        "supports_vision_input": target.supports_vision, "reasoning_effort": "none",
+    })
+    key = target.api_key.get_secret_value()
+    source = ChatAPISourceConfig(protocol=target.protocol, base_url=target.base_url,
+                                api_key_env="SEEKINO_PERSONAL_MODEL_KEY" if key else None)
+    config = AgentModelConfig(**binding.model_dump(include={
+        "source", "model", "stream", "temperature", "supports_vision_input",
+        "max_output_tokens", "request_timeout_seconds",
+    }))
+    return AgentModelFactory(config, {"personal": source}, binding=binding,
+        environ={"SEEKINO_PERSONAL_MODEL_KEY": key},
+        supervisor_sessions=session_store, allow_local_endpoints=allow_local)
 
 
 def build_personal_supervisor(target: PersonalModelTarget, *, session_store: DeepAgentSessionStore,

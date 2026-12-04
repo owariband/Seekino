@@ -313,8 +313,8 @@ class ModelBinding(BaseModel):
     fallback: ModelBinding | None = None
     context_window_tokens: int | None = Field(default=None, ge=2)
     auto_compact_ratio: float | None = Field(
-        default=None, gt=0, lt=1, strict=True, allow_inf_nan=False,
-        exclude_if=lambda value: value is None,
+        default_factory=lambda data: 0.85 if data.get("kind") in (None, "generative") else None,
+        gt=0, lt=1, strict=True, allow_inf_nan=False,
     )
     context_safety_margin_tokens: int | None = Field(default=None, ge=1)
     auto_compact_tokens: int | None = Field(default=None, ge=1)

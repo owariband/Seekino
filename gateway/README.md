@@ -9,7 +9,7 @@ Gateway 是 seekino 的模型调用边界。除把统一输入转换成 Provider
 Tool Loop、Adapter 选择和 Provider fallback。它不拥有 Video、Query、Speaker、
 Conversation 或 Parse Job 等领域语义。
 
-Deep Agents Supervisor 的模型绑定可设置 `auto_compact_ratio: 0.85`，由 Gateway 从当前模型能力解析触发值；未提供能力字段时使用明确的绑定声明，省略该字段则保留旧策略。缓存、主备容量及输出预留的合同见 [模型窗口配置](../docs/model-config.md#deep-agents-按模型窗口触发压缩)。该机制仍同步等待摘要；性能证据及验证边界见 [TRD](../docs/design/03-product-reassessment/chat-model-context-compaction-trd.md)。
+生成模型绑定默认使用 `auto_compact_ratio: 0.85`，由 Gateway 从当前模型能力解析触发值；未提供能力字段时使用绑定的配置／回退容量，显式 null 保留绝对 token 策略。Desktop 的注册 HTTP 连接与 Ark 共用 AgentModelFactory，父子模型复用容量查询。缓存、主备容量及输出预留的合同见 [模型窗口配置](../docs/model-config.md#deep-agents-与工具-agent-按模型窗口触发压缩)。该机制仍同步等待摘要；历史性能证据见 [TRD](../docs/design/03-product-reassessment/chat-model-context-compaction-trd.md)，本次接线与默认参数见[修复设计](../docs/design/03-product-reassessment/chat-harness-parameters-trd.md)。
 
 Gateway 可控的 API 工具循环在上下文压缩时优先保留近期、有长度上限的工具反馈。
 Schema 错误和重试提示、写入的 batch/revision 回执不会被笼统改写成“已完成”；

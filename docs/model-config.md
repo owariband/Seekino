@@ -205,7 +205,7 @@ Chat 的 Query 子任务复用当前 Supervisor 的模型配置，包括来源�
 
 ### Chat 与工具 Agent 按模型窗口触发压缩
 
-可以在实际承担 Supervisor 的 API 模型绑定中显式启用比例策略：
+生成模型绑定默认采用 Deep Agents 的 0.85 比例；可在实际承担 Chat 的绑定中显式调整：
 
 ```yaml
 models:
@@ -214,13 +214,15 @@ models:
     auto_compact_ratio: 0.85
 ```
 
-该字段默认不设置，保留现有绝对 token 策略。设置后，Gateway 的统一 Agent 控制入口通过同一连接的模型列表读取选中模型的 `context_window`；Deep Agents、structured Agent 和工具循环复用这条解析路径。Chat 父子共用当前模型的 binding/factory，因此同一来源／模型的能力发现复用缓存。切换模型时重新解析，新建 factory 或重载配置后刷新，不在每次模型推理前查询。当前自动发现接入 OpenAI 兼容来源；Ark 或未提供该字段的来源使用模型绑定中声明的 `context_window_tokens`，并在解析日志中区分 `metadata` 与 `binding`。请求失败／缺少能力字段会告警；没有可用声明时保留原共享策略，不猜测容量。
+显式设置 `auto_compact_ratio: null` 可继续使用绝对 token 策略，冻结和重新加载绑定会保留 null。Gateway 的统一 Agent 控制入口通过同一连接的模型列表读取选中模型的 `context_window`；Deep Agents、structured Agent 和工具循环复用这条解析路径。Chat 父子共用当前模型的 binding/factory，因此同一来源／模型的能力发现复用缓存。切换模型时重新解析，新建 factory 或重载配置后刷新，不在每次模型推理前查询。自动发现覆盖 OpenAI、OpenAI vision 和注册 ChatAPI 来源，继续遵守宿主的本地地址访问策略；Ark 或未提供该字段的来源使用已解析绑定的 `context_window_tokens`。日志区分 `metadata` 与 `binding`；binding 可能含配置归一后的回退值，不代表接口确认的模型容量。请求失败／缺少能力字段会告警，不猜测容量。
 
 触发值为 `min(floor(context_size × auto_compact_ratio), context_size - requested_output_tokens - safety_margin_tokens - 1)`。此模式中的原 binding/runtime 窗口用于缺少模型能力时的回退，不再作为固定的 64k 窗口覆盖已发现的模型容量。配置了 API fallback 时按主备各自的能力／声明取较小容量。主模型与回退的实际输出预算、安全余量、字符控制继续保留；供应商的最大输出能力不会替换本轮请求的输出上限。
 
 最近消息保留预算沿用原共享策略，并确保小于新触发值；它不包含摘要、system prompt 和工具定义，不能直接作为完整压缩后输入。Deep Agents 的摘要与 structured Query 的本地窗口替换仍由各自运行时执行，本策略不包含后台 compact。应用字符保护 `max_prompt_chars` 与模型 `max_input_chars` 仍取较小值，可能先于 token 阈值触发；动态容量不会静默取消这项保护，也不另设 Query 专属限制。
 
-原生 Codex／Claude 继续由原生 runtime 管上下文，不套 API 窗口。个人 ChatAPI 端点的父子共用所选端点和既有调用控制，structured 子任务使用同一协议适配，不回到全局 API 模型；该端点路径没有新增模型容量自动发现或 fallback 能力。Parse 的生成调用与冻结任务快照沿用原合同。
+Desktop 与 Server 都调用 `server/service/chat_runtime.py::build_configured_chat_runtime`，统一计算请求控制、构造父子模型并装配业务 Runtime。注册 HTTP 连接和旧个人连接均进入 AgentModelFactory；旧个人 target 只在 Gateway 转成临时绑定，复用相同容量解析。注册 HTTP 模型使用 API Harness，即使应用默认模型是原生 Codex 连接，也不把 HTTP 请求转给 Codex。原生 Codex／Claude 继续由原生 runtime 管上下文，不套 API 窗口。Parse 的生成调用与冻结任务快照沿用原合同。
+
+Deep Agents 图执行步数直接继承锁定 SDK 的默认值（0.7.23 为 9999），不再由 Seekino 覆盖为 1000000。图步数不是模型调用次数。Desktop 的输出 token 取当前模型绑定值；只有明确填写 `agent_runtime.max_output_tokens` 时才再取较小值。示例 runtime 不再写入 4096，旧观看连接不再写入 2048。Cloud 明确的资源限制、请求超时、字符保护及压缩后的近期消息保留预算仍由各自配置决定，不能将本次修复理解为所有业务限制都被取消。见 [参数与动态接线修复](design/03-product-reassessment/chat-harness-parameters-trd.md)。
 
 ### Deep Agents checkpoint 持久化
 

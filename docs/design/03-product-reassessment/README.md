@@ -6,6 +6,8 @@
 
 ## 本阶段的提出背景
 
+2026-12-04，核对 Harness 参数发现 Desktop HTTP 模型绕过了已存在的动态容量解析，且仍有图步数、输出预算的隐式覆盖。修复让 Desktop 共用 Gateway 工厂、默认动态比例与所选模型预算，保留明确限额。见[参数与动态接线修复](chat-harness-parameters-trd.md)，依赖 #195；Cloud 历史动态压缩证据继续有效。
+
 2026-12-03，Chat 引入 OpenCLI 的平台命令发现、真实参数与使用 Skill，让同一 Supervisor 从主题自主搜索、读取字幕并选择内容。Desktop 装配本机服务，Cloud 当前不开放；真实同题对照也暴露了调用预算不足和仅凭简介推荐的问题，详见 [OpenCLI 研究与选材 TRD](chat-opencli-research-trd.md)、[验收报告](../../report/server/desktop/opencli-2026-12-03/README.md) 和 [PR #195](https://github.com/owariband/Seekino/pull/195)，依赖 #194。
 
 2026-12-02，Chat 视频获取需求从错误的 Server 优先、Desktop 独立 Agent 方案，调整为 Desktop 与 Cloud 共用 `agent/chat/supervisor.py`，通过统一装配和能力管理控制工具开放范围。先在 Desktop 验收 Bilibili，Cloud 暂不开放自动下载与 Sandbox；2026-12-03 已完成共享接线、统一工具执行校验和受控全流程；真实短样本已完成搜索、下载、解析索引与 Qt 来源回看，Schema 对照和显式配置边界见报告。[Chat 视频获取与解析控制 TRD](chat-video-ingestion-trd.md) · [PR #194](https://github.com/owariband/Seekino/pull/194) · [工作台 CHAT-INGEST-01](../../dev/workbench.html)

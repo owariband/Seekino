@@ -772,6 +772,7 @@ def test_agent_factory_bounds_canonical_controls_and_keeps_smaller_runtime_value
     config.model_sources["api_fallback"] = ArkModelSourceConfig(api_key_env="API_KEY")
     binding = _binding(
         "api", max_output_tokens=2048, max_input_chars=2000,
+        auto_compact_ratio=None,
         context_window_tokens=32000, context_safety_margin_tokens=1024,
         auto_compact_tokens=24000, compact_target_tokens=12000,
         fallback=_binding("api_fallback", max_output_tokens=1024, max_input_chars=1500,

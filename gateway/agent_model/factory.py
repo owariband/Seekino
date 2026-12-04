@@ -16,11 +16,13 @@ from gateway.ark.agent import (
 from gateway.config import (
     AgentModelConfig,
     ArkModelSourceConfig,
+    ChatAPISourceConfig,
     ClaudeCodeModelSourceConfig,
     CodexModelSourceConfig,
     ModelBinding,
     ModelSourceConfig,
     OpenAIModelSourceConfig,
+    OpenAIVisionSourceConfig,
     resolve_source_api_key,
 )
 from gateway.agent_model.context import (
@@ -98,8 +100,10 @@ class AgentModelFactory:
         binding: ModelBinding | None = None,
         codex_executor: ThreadPoolExecutor | None = None,
         supervisor_sessions: DeepAgentSessionStore | None = None,
+        allow_local_endpoints: bool = False,
     ) -> None:
         self._config = config
+        self._allow_local_endpoints = allow_local_endpoints
         if binding is not None and binding.source != config.source:
             raise ValueError("Agent binding source must match agent_model.source")
         self._binding = binding
@@ -236,7 +240,7 @@ class AgentModelFactory:
     def _discovered_context_capacity(
         self, *, source_name: str, source: ModelSourceConfig, model: str,
     ) -> int | None:
-        if not isinstance(source, OpenAIModelSourceConfig):
+        if not isinstance(source, (OpenAIModelSourceConfig, OpenAIVisionSourceConfig, ChatAPISourceConfig)):
             return None
         key = (source_name, model)
         with self._capacity_lock:
@@ -244,8 +248,9 @@ class AgentModelFactory:
                 return self._context_capacity_cache[key]
             try:
                 windows = discover_model_context_windows(
-                    "openai_chat", source.base_url, self._api_keys.get(source_name),
-                    allow_local=False,
+                    source.protocol if isinstance(source, ChatAPISourceConfig) else "openai_chat",
+                    source.base_url, self._api_keys.get(source_name),
+                    allow_local=self._allow_local_endpoints,
                 )
                 capacity = windows.get(model) if windows is not None else None
                 reason = None if capacity is not None else "model context window not listed"
@@ -347,6 +352,14 @@ class AgentModelFactory:
             max_input_chars=max_input_chars, context_window_policy=context_window_policy,
             mcp=mcp,
         )
+        if isinstance(self._primary, (ChatAPISourceConfig, OpenAIVisionSourceConfig)):
+            from gateway.personal_models import build_personal_supervisor
+            return self._bound(build_personal_supervisor(
+                self._personal_target(model), session_store=self._supervisor_sessions,
+                allow_local=self._allow_local_endpoints, stream=self._config.stream,
+                total_timeout_enabled=total_timeout_enabled,
+                **{key: value for key, value in controls.items() if key != "mcp"},
+            ), controls)
         if not isinstance(
             self._primary, (OpenAIModelSourceConfig, ArkModelSourceConfig)
         ):
@@ -395,6 +408,11 @@ class AgentModelFactory:
             context_window_policy=context_window_policy,
             mcp=mcp,
         )
+        # A registered HTTP selection uses the API harness even when the
+        # application's default selection is a native Codex connection.
+        if harness == "codex" and isinstance(self._primary, (ChatAPISourceConfig, OpenAIVisionSourceConfig)):
+            harness = "deepagents"
+            options["mcp"] = False
         if harness == "deepagents":
             return self.build_deep_agent(**options, total_timeout_enabled=total_timeout_enabled)
         if harness != "codex":
@@ -436,6 +454,16 @@ class AgentModelFactory:
         adapter.supports_vision_input = self._config.supports_vision_input
         return self._bound(adapter, controls)
 
+    def _personal_target(self, model):
+        from pydantic import SecretStr
+        from gateway.personal_endpoint import PersonalModelTarget
+        source = self._primary
+        return PersonalModelTarget(
+            source.protocol if isinstance(source, ChatAPISourceConfig) else "openai_chat",
+            source.base_url, model, SecretStr(self._api_keys[self._config.source] or ""),
+            self._config.supports_vision_input,
+        )
+
     def _build_structured(
         self, *, model, reasoning_effort, request_timeout_seconds, max_output_tokens,
         max_input_chars, context_window_policy, mcp,
@@ -448,6 +476,12 @@ class AgentModelFactory:
             "max_input_chars": max_input_chars,
             "context_window_policy": context_window_policy,
         }
+        if isinstance(source, (ChatAPISourceConfig, OpenAIVisionSourceConfig)):
+            from gateway.personal_models import build_personal_structured
+            return build_personal_structured(
+                self._personal_target(model), allow_local=self._allow_local_endpoints,
+                **{key: value for key, value in common.items() if key != "model"},
+            )
         if isinstance(source, OpenAIModelSourceConfig):
             api_key = self._required_key(self._config.source)
             return OpenAIStructuredToolAgentModel(

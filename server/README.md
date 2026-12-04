@@ -29,6 +29,8 @@ source 始终是 MySQL，ES 是可按当前合同重建的派生数据。
 
 ## Chat 正文流式与计时证据
 
+Desktop 与 Cloud 的 Chat 模型装配共用 `service/chat_runtime.py::build_configured_chat_runtime`，由它统一处理预算、父子模型、构造失败清理及业务 Runtime。宿主提供模型选择、持久服务、工具权限、会话存储和资源限制；不在 Desktop 或 Bootstrap 另写模型控制或直接调用个人协议构造器。所有模型（含旧个人连接）经过 Gateway 的 AgentModelFactory，继续使用同一个 `agent/chat/supervisor.py`。见 [Harness 参数与装配边界](../docs/design/03-product-reassessment/chat-harness-parameters-trd.md)。
+
 Desktop 的共享 Chat 可装配本机 OpenCLI 平台资料服务，配置、浏览器连接与命令扩展见 [Desktop OpenCLI 使用说明](../deploy/desktop-opencli.md)。Cloud 当前不装配该服务；这项接入不改变正式 Server 的存储或部署要求。
 
 Deep Agents 的实时正文仍通过持久化后的累积 `answer.snapshot` 发送，`textStream` 可选字段携带模型调用和增量来源；非流式、恢复快照及完成后补发不伪造来源。新增 `answer.model.completed` 仅表示一次模型调用结束，整轮完成仍等待原业务校验和持久提交。

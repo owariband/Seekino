@@ -600,6 +600,71 @@ def _ratio_binding(**updates: object) -> ModelBinding:
     return ModelBinding(**values)
 
 
+@pytest.mark.parametrize("key", ["personal-secret", ""])
+def test_legacy_personal_selection_enters_registered_factory(monkeypatch, key):
+    from pydantic import SecretStr
+    from gateway import personal_models
+    from gateway.personal_endpoint import PersonalModelTarget
+    captured = []
+    def build(target, **options):
+        captured.append((target, options))
+        return SimpleNamespace()
+    monkeypatch.setattr(personal_models, "build_personal_structured", build)
+    monkeypatch.setattr(personal_models, "build_personal_supervisor", build)
+    monkeypatch.setattr(agent_factory, "discover_model_context_windows", lambda *a, **kw: {"role-model": 1_000_000})
+    target = PersonalModelTarget("openai_chat", "http://localhost:7878/v1", "role-model", SecretStr(key), False)
+    store = agent_factory.DeepAgentSessionStore()
+    factory = personal_models.build_personal_factory(target, binding=_ratio_binding(), session_store=store, allow_local=True)
+    try:
+        factory.build_structured(**_build_arguments())
+        factory.build_supervisor(harness="deepagents", **_build_arguments())
+        assert [row[0] for row in captured] == [target, target]
+        assert all(row[1]["allow_local"] is True for row in captured)
+        assert captured[0][1]["context_window_policy"] == captured[1][1]["context_window_policy"]
+        assert captured[0][1]["context_window_policy"].auto_compact_tokens == 850_000
+    finally:
+        factory.close()
+        store.close()
+
+
+@pytest.mark.parametrize("protocol", ["openai_chat", "openai_responses", "anthropic_messages", "gemini"])
+@pytest.mark.parametrize("metadata", [True, False])
+def test_registered_http_models_share_dynamic_policy_and_discovery(monkeypatch, protocol, metadata):
+    from gateway import personal_models
+    from gateway.config import ChatAPISourceConfig
+    calls, discoveries = [], []
+    def discover(*args, **kwargs):
+        discoveries.append((args, kwargs))
+        if not metadata:
+            raise ValueError("no model metadata")
+        return {"role-model": 1_000_000, "another-model": 500_000}
+    def build(target, **options):
+        calls.append((target, options))
+        return SimpleNamespace()
+    monkeypatch.setattr(agent_factory, "discover_model_context_windows", discover)
+    monkeypatch.setattr(personal_models, "build_personal_structured", build)
+    monkeypatch.setattr(personal_models, "build_personal_supervisor", build)
+    source = ChatAPISourceConfig(protocol=protocol, base_url="https://models.example/v1")
+    factory = agent_factory.AgentModelFactory(_agent_config(), {"primary": source},
+        binding=_ratio_binding(), allow_local_endpoints=False)
+    try:
+        factory.build_structured(**_build_arguments())
+        factory.build_deep_agent(**_build_arguments())
+        expected = 1_000_000 if metadata else 262_144
+        assert len(discoveries) == 1
+        assert discoveries[0][0][0] == protocol
+        assert discoveries[0][1] == {"allow_local": False}
+        assert calls[0][1]["context_window_policy"] == calls[1][1]["context_window_policy"]
+        policy = calls[0][1]["context_window_policy"]
+        assert policy.context_window_tokens == expected
+        assert policy.auto_compact_tokens == int(expected * 0.85)
+        factory.build_deep_agent(**{**_build_arguments(), "model": "another-model"})
+        assert len(discoveries) == 2
+        assert calls[-1][1]["context_window_policy"].context_window_tokens == (500_000 if metadata else 262_144)
+    finally:
+        factory.close()
+
+
 def _install_deep_agent_capture(monkeypatch):
     calls: list[dict[str, object]] = []
 

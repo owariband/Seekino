@@ -58,6 +58,7 @@ def native_chat(tmp_path, monkeypatch):
     query = Model(lambda *_: pytest.fail("unexpected Query delegation"))
     monkeypatch.setattr(personal_models, "build_personal_supervisor", build_supervisor)
     monkeypatch.setattr(personal_models, "build_personal_structured", lambda *_args, **_kwargs: query)
+    monkeypatch.setattr("gateway.agent_model.factory.discover_model_context_windows", lambda *a, **k: None)
     original_kick = SupervisorRuntime.kick
 
     def kick(runtime, inputs, **kwargs):
@@ -70,6 +71,44 @@ def native_chat(tmp_path, monkeypatch):
         yield application, callback, models, stores, kicks, query
     finally:
         application.call("close", {})
+
+
+@pytest.mark.parametrize("explicit_cap,expected_output", [(None, 16384), (4096, 4096)])
+def test_desktop_inherits_model_budget_and_dynamic_capacity(native_chat, monkeypatch, explicit_cap, expected_output):
+    from gateway import personal_models
+    from gateway.config import ModelBinding, ChatAPISourceConfig
+    app, callback, _models, _stores, _kicks, _query = native_chat
+    captured, discovery = [], []
+    config = app.profile.config
+    config.agent_runtime.pop("max_output_tokens", None)
+    if explicit_cap is not None:
+        config.agent_runtime["max_output_tokens"] = explicit_cap
+    config.model_sources["fixture"] = ChatAPISourceConfig(protocol="openai_chat", base_url="http://localhost:7878/v1")
+    config.normalized_models["vision"] = ModelBinding(source="fixture", model="large-model", max_output_tokens=16384,
+        context_window_tokens=128000, supports_vision_input=True)
+    monkeypatch.setattr("server.desktop.watch_conversation.watch_connection", lambda *args: (config, {}))
+
+    def discover(protocol, url, key, **options):
+        discovery.append((protocol, options["allow_local"]))
+        return {"large-model": 1_000_000}
+    monkeypatch.setattr("gateway.agent_model.factory.discover_model_context_windows", discover)
+    for name in ("build_personal_structured", "build_personal_supervisor"):
+        build = getattr(personal_models, name)
+        def capture(target, _build=build, **kwargs):
+            captured.append(kwargs)
+            return _build(target, **kwargs)
+        monkeypatch.setattr(personal_models, name, capture)
+    callback.append(lambda model, prompt, call: call["handle_text"]("已完成。"))
+    answer = app.call("askLibrary", dict(question="查资料", seriesIDs=[], threadID=""))
+    assert not answer.get("watchFailure")
+    assert discovery == [("openai_chat", True)]
+    assert len(captured) == 2
+    for options in captured:
+        assert options["max_output_tokens"] == expected_output
+        policy = options["context_window_policy"]
+        assert policy.context_window_tokens == 1_000_000
+        assert policy.auto_compact_tokens == 850_000
+        assert policy.output_reserve_tokens == expected_output
 
 
 def test_library_empty_scope_and_next_turn_history_use_shared_supervisor(native_chat):
