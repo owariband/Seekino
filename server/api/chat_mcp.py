@@ -96,7 +96,8 @@ def create_chat_mcp_app(tool_provider, *, token, maximum_result_bytes, stopping=
         "source_ref to verify original files. Times are integer milliseconds. Missing evidence is not a quality judgment.")
     manager = StreamableHTTPSessionManager(server, json_response=True, stateless=True,
         max_request_body_size=65536, security_settings=TransportSecuritySettings(
-            enable_dns_rebinding_protection=True, allowed_hosts=["127.0.0.1:*", "localhost:*"], allowed_origins=[]))
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*"], allowed_origins=[]))
 
     @asynccontextmanager
     async def lifespan(_app):

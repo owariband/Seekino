@@ -31,7 +31,7 @@ class TaskArguments(Arguments):
     task_id: Identifier
 
 
-class LibrarySearchArguments(Arguments):
+class LibrarySearchArguments(ListArguments):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     series_ids: list[Identifier] | None = Field(default=None, min_length=1, max_length=32)
     keywords_only: bool = False
@@ -96,7 +96,7 @@ def register_library_source_tools(tools: ChatTools) -> None:
     """Native clients share the same source checks as the library's search UI."""
     tools.register(ToolSpec(name="search_library", service="video_library", feature="video_ingestion",
         permission="library.read", args_schema=LibrarySearchArguments,
-        description="Search parsed and indexed local videos. Use returned source_ref with read_library_source to verify the original file and millisecond range. Results are candidates, not proof of unrecorded details. Select series_ids for a large library.",
+        description="Search parsed and indexed local videos. top_k limits candidate chunks; a chunk may match several events. Results are byte-bounded pages; repeat the same query with next_offset to continue. Use returned source_ref with read_library_source to verify the original file and millisecond range. Results are candidates, not proof of unrecorded details. Select series_ids for a large library.",
         handler=lambda service, args, context: service.search_library(args, context)))
     tools.register(ToolSpec(name="read_library_source", service="video_library", feature="video_ingestion",
         permission="library.read", args_schema=LibrarySourceArguments,

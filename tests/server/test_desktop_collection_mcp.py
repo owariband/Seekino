@@ -181,3 +181,24 @@ def test_external_source_tools_keep_selected_series_scope(collection):
     assert not denied.success and "素材范围" in denied.payload["error"]["message"]
     disabled = app._chat_execution.registry.invoke("create_series", {"name": "blocked"}, context)
     assert not disabled.success and disabled.payload["error"]["code"] == "PERMISSION_DENIED"
+
+
+def test_library_search_pages_long_event_results_and_source_description(collection, monkeypatch):
+    from server.desktop.runtime import SearchResults, SearchHit, PlaybackRange
+    app, client = collection
+    series = app.library.create_series("长结果")
+    rows = tuple(SearchHit(str(i), "video", 0, 1000, "说明文" * 1400) for i in range(5))
+    monkeypatch.setattr(app.library, "search", lambda *a, **k: SearchResults(rows, False))
+    offset, seen = 0, []
+    while offset is not None:
+        page = _call(client, "search_library", query="说明", top_k=1, offset=offset)
+        assert page["total_hits"] == 5
+        assert len(json.dumps(page, ensure_ascii=False).encode()) < 16384
+        seen.extend(row["source_ref"] for row in page["hits"])
+        offset = page["next_offset"]
+    assert seen == [str(i) for i in range(5)]
+    monkeypatch.setattr(app.library, "open_result", lambda ref: PlaybackRange(
+        app._root / "source.mp4", 0, 1000, 1000, "video", series.series_id, "原片说明" * 10000))
+    source = _call(client, "read_library_source", source_ref="fixture")
+    assert source["description_omitted"] and source["path"]
+    assert (source["start_ms"], source["end_ms"]) == (0, 1000)

@@ -98,7 +98,7 @@ class DesktopChatTools:
         return self._page("series", offset, context,
                           lambda start: self.application.library.list_series(offset=start, limit=50), project)
 
-    def _page(self, key, offset, context, read, project):
+    def _page(self, key, offset, context, read, project, *, metadata=None):
         # Keep the underlying offsets: filtered records must not shift the next
         # page past an item omitted because of the UTF-8 result budget.
         entries = []
@@ -117,9 +117,9 @@ class DesktopChatTools:
             if len(rows) < 50:
                 break
         if not entries:
-            return {key: [], "next_offset": None}
+            return {**(metadata or {}), key: [], "next_offset": None}
         for count in range(min(50, len(entries)), 0, -1):
-            payload = {key: [item for _, item in entries[:count]],
+            payload = {**(metadata or {}), key: [item for _, item in entries[:count]],
                        "next_offset": entries[count][0] if count < len(entries) else None}
             try:
                 bounded_json(payload, self._maximum_result_bytes)
@@ -147,15 +147,23 @@ class DesktopChatTools:
         for series_id in scope:
             context.require_series(series_id)
         if not scope:
-            return {"hits": [], "partial": False}
+            return {"hits": [], "partial": False, "next_offset": None, "total_hits": 0}
         result = self.application.library.search(args.query, series_ids=scope,
             keywords_only=args.keywords_only, top_k=args.top_k)
-        return asdict(result)
+        return self._page("hits", args.offset, context,
+            lambda start: result.hits[start:start + 50], asdict,
+            metadata={"partial": result.partial, "total_hits": len(result.hits)})
 
     def read_library_source(self, source_ref, context):
         result = self.application.library.open_result(source_ref)
         context.require_series(result.series_id)
-        return {**asdict(result), "path": str(result.path)}
+        payload = {**asdict(result), "path": str(result.path)}
+        try:
+            bounded_json(payload, self._maximum_result_bytes)
+        except AgentToolOutputError:
+            payload["description"] = ""
+            payload["description_omitted"] = True
+        return payload
 
     def download(self, url, series_id, episode, context):
         context.require_series(series_id)

@@ -28,12 +28,14 @@ library = args.output / "library"
 library.mkdir(exist_ok=True)
 document = yaml.safe_load((ROOT / "deploy/cloud/models.example.yaml").read_text())
 document["models"]["vision"]["reasoning_effort"] = "none"
+document["models"]["embedding"]["model"] = "doubao-embedding-vision-251215"
 (library / "models.yaml").write_text(yaml.safe_dump(document, allow_unicode=True, sort_keys=False))
 keys = {name: os.environ[name] for name in ("ARK_API_KEY", "DEEPSEEK_API_KEY") if name in os.environ}
 question = (f"请从 B站找两段适合零基础理解 Python if 条件判断的短视频，每段不超过 {args.max_duration_seconds} 秒，"
             "组成互补的入门系列。自行挑选并下载导入到新系列「Python 条件判断入门」，"
             "跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。")
 report = {"mode": args.mode, "question": question, "events": []}
+report["models"] = document["models"]
 started = monotonic()
 
 
