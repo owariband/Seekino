@@ -48,7 +48,7 @@ class DesktopChatTools:
         if self.downloads is not None:
             self.downloads.close()
 
-    def __call__(self, inputs, control):
+    def __call__(self, inputs, control, *, include_library_sources=False):
         if inputs["tenant_id"] != DEFAULT_LOCAL_TENANT_ID:
             raise ValueError("Desktop tools require the local workspace")
         whole_library = (inputs.get("extra_context") or {}).get("library_scope") == "all"
@@ -63,7 +63,12 @@ class DesktopChatTools:
             tenant_id=inputs["tenant_id"], permissions=frozenset(permissions), control=control,
             series_ids=None if whole_library else frozenset(inputs["series_ids"]),
         )
-        return self.registry.tools(context, maximum_result_bytes=self._maximum_result_bytes)
+        tools = self.registry.tools(context, maximum_result_bytes=self._maximum_result_bytes)
+        # Supervisor owns retrieval evidence and source-card registration. MCP
+        # clients need native source references instead; those references cannot
+        # be submitted as Supervisor evidence IDs.
+        return tools if include_library_sources else [tool for tool in tools
+            if tool.name not in {"search_library", "read_library_source"}]
 
     def _import(self, path, series_id, episode, *, idempotency_key):
         from .runtime import LocalImportExpiredError

@@ -24,7 +24,7 @@ class DesktopMCP:
         self.stopping = Event()
         inputs = {"tenant_id": DEFAULT_LOCAL_TENANT_ID, "series_ids": [], "extra_context": {"library_scope": "all"}}
         limits = AgentServiceConfig(**application.profile.config.agent_runtime)
-        app = create_chat_mcp_app(lambda control: application.chat_tools(inputs, control), token=self.token,
+        app = create_chat_mcp_app(lambda control: application.chat_tools(inputs, control, include_library_sources=True), token=self.token,
             maximum_result_bytes=limits.max_tool_result_bytes, stopping=self.stopping)
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:

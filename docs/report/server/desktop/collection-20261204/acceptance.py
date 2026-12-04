@@ -25,14 +25,19 @@ parser.add_argument("--max-duration-seconds", type=int, default=60)
 parser.add_argument("--chat-model", choices=["inherit", "deepseek-flash"], default="inherit")
 parser.add_argument("--reasoning-effort", choices=["none", "low", "high", "max"], default="none")
 parser.add_argument("--question")
+parser.add_argument("--existing-library", type=Path)
+parser.add_argument("--thread-id", default="")
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
-library = args.output / "library"
+library = args.existing_library or args.output / "library"
 library.mkdir(exist_ok=True)
-document = yaml.safe_load((ROOT / "deploy/cloud/models.example.yaml").read_text())
-document["models"]["vision"]["reasoning_effort"] = args.reasoning_effort
-document["models"]["embedding"]["model"] = "doubao-embedding-vision-251215"
-(library / "models.yaml").write_text(yaml.safe_dump(document, allow_unicode=True, sort_keys=False))
+if args.existing_library:
+    document = yaml.safe_load((library / "models.yaml").read_text())
+else:
+    document = yaml.safe_load((ROOT / "deploy/cloud/models.example.yaml").read_text())
+    document["models"]["vision"]["reasoning_effort"] = args.reasoning_effort
+    document["models"]["embedding"]["model"] = "doubao-embedding-vision-251215"
+    (library / "models.yaml").write_text(yaml.safe_dump(document, allow_unicode=True, sort_keys=False))
 keys = {name: os.environ[name] for name in ("ARK_API_KEY", "DEEPSEEK_API_KEY") if name in os.environ}
 if args.chat_model != "inherit":
     from server.desktop.watch_settings import save_watch, watch_credentials
@@ -45,6 +50,8 @@ question = (f"请从 B站找两段适合零基础理解 Python if 条件判断�
             "跟进到解析和索引完成，最后核验库内内容，给出来源和选择依据。")
 question = args.question or question
 report = {"mode": args.mode, "question": question, "events": []}
+report["library"] = str(library.resolve())
+report["continued_thread"] = args.thread_id or None
 report["models"] = document["models"]
 report["chat_model"] = args.chat_model
 started = monotonic()
@@ -100,6 +107,25 @@ def controls(self, **kwargs):
 
 AgentModelFactory._controls = controls
 
+from gateway.ark import agent as ark
+original_request = ark.request_chat_completion
+
+
+def request(*params, **kwargs):
+    # Only log controls and opaque-state lengths; never record provider reasoning.
+    record("ark_request", model=kwargs["model"], thinking=kwargs.get("extra_body", {}).get("thinking"),
+           reasoning_effort=kwargs.get("reasoning_effort"), max_completion_tokens=kwargs.get("max_completion_tokens"),
+           assistant_state_replayed=any(m.get("encrypted_content") for m in kwargs["messages"]))
+    result = original_request(*params, **kwargs)
+    message = result.choices[0].message
+    record("ark_response", reasoning_chars=len(getattr(message, "reasoning_content", None) or ""),
+           encrypted_chars=len(getattr(message, "encrypted_content", None) or ""),
+           usage=result.usage.model_dump() if result.usage else None)
+    return result
+
+
+ark.request_chat_completion = request
+
 from server.desktop import watch_conversation
 original_provider_message = watch_conversation._provider_message
 
@@ -130,7 +156,7 @@ app = Application(library, keys, **({"mcp_port": 0} if args.mode == "mcp" else {
 try:
     record("started", mode=args.mode)
     if args.mode == "chat":
-        report["answer"] = app.call("askLibrary", {"question": question, "seriesIDs": [], "threadID": ""})
+        report["answer"] = app.call("askLibrary", {"question": question, "seriesIDs": [], "threadID": args.thread_id})
         record("turn_end", failed=bool(report["answer"].get("watchFailure")), text=report["answer"].get("text"))
     else:
         record("mcp_ready", endpoint_file=str(app._mcp.path))

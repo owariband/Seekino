@@ -158,13 +158,13 @@ class Application:
             self._mcp.close()
             self._mcp = None
 
-    def chat_tools(self, inputs, control):
+    def chat_tools(self, inputs, control, *, include_library_sources=False):
         with self._chat_execution_lock:
             if self._chat_execution is None:
                 from .chat_tools import DesktopChatTools
                 self._chat_execution = DesktopChatTools(self)
             execution = self._chat_execution
-        return execution(inputs, control)
+        return execution(inputs, control, include_library_sources=include_library_sources)
 
     def _close_chat_execution(self):
         execution = getattr(self, "_chat_execution", None)

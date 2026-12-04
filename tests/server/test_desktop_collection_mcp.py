@@ -46,7 +46,7 @@ def collection(tmp_path, monkeypatch):
     monkeypatch.setattr(video_download, "download_bilibili", download)
     app = _application(tmp_path)
     inputs = {"tenant_id": DEFAULT_LOCAL_TENANT_ID, "series_ids": [], "extra_context": {"library_scope": "all"}}
-    mcp = create_chat_mcp_app(lambda control: app.chat_tools(inputs, control), token=TOKEN, maximum_result_bytes=16384)
+    mcp = create_chat_mcp_app(lambda control: app.chat_tools(inputs, control, include_library_sources=True), token=TOKEN, maximum_result_bytes=16384)
     with TestClient(mcp, base_url="http://127.0.0.1:9621", client=("127.0.0.1", 9999), headers={
         "Authorization": "Bearer " + TOKEN, "Accept": "application/json, text/event-stream",
         "MCP-Protocol-Version": "2025-06-18",
@@ -113,6 +113,8 @@ def test_chat_empty_library_collects_and_cites_in_one_turn(collection, monkeypat
 
     def model(_self, prompt, *, tools, handle_text, **kwargs):
         available = {tool.name: tool for tool in tools}
+        assert {"search_library", "read_library_source"}.isdisjoint(available)
+        assert {"retrieve", "submit_video_item", "download_video"} <= available.keys()
 
         def invoke(tool_name, **arguments):
             result = json.loads(available[tool_name].invoke(arguments))

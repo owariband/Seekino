@@ -11,9 +11,12 @@ from desktop.qt_player import VideoSurface
 from desktop.qt_verification import _wait
 out=Path(sys.argv[1]).resolve()
 r=json.loads((out/'report.json').read_text()); sources={}
+for source in r.get('sources', []):
+ sources[source['video_id']]=source
 for e in r['events']:
  if e['kind']=='tool_end' and e['name']=='read_library_source' and e['success']:
   x=e['result']; sources[x['video_id']]=x
+assert sources, 'No verified sources were captured; playback cannot pass without clips.'
 app=QGuiApplication(['Seekino collection playback acceptance'])
 window=QQuickWindow(); window.resize(640,360)
 surface=VideoSurface(window.contentItem()); surface.setWidth(640);surface.setHeight(360);surface.muted=True
