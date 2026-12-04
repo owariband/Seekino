@@ -6407,6 +6407,38 @@ dialog::backdrop{background:rgba(20,20,19,.28)}
      "url": "https://github.com/owariband/Seekino/blob/fix/chat-harness-parameters/docs/report/gateway/agent_model/chat-harness-parameters-20261204/README.md"
     }
    ]
+  },
+  {
+   "id": "ARK-AGENT-REASONING-01",
+   "title": "Ark Agent 推理档位与多轮状态接线",
+   "category": "chat",
+   "type": "task",
+   "status": "verifying",
+   "priority": "unset",
+   "description": "共享 Gateway 传递 Ark 主备与父子推理设置，工具轮次回传供应商状态。",
+   "next": "参数与最小工具往返已验证，合入 dev 后回到 #197 主题采集验收。",
+   "verification": "2026-12-04：475项相关回归通过；真实 none/low 均完成工具往返，low 加密状态确认回传。未调大执行预算。",
+   "updatedAt": "2026-12-04",
+   "tags": [
+    "Gateway",
+    "Harness"
+   ],
+   "related": [
+    "CHAT-HARNESS-PARAMS-01"
+   ],
+   "branch": "fix/ark-agent-reasoning",
+   "links": [
+    {
+     "label": "PR #198",
+     "kind": "pr",
+     "url": "https://github.com/owariband/Seekino/pull/198"
+    },
+    {
+     "label": "TRD",
+     "kind": "trd",
+     "url": "https://github.com/owariband/Seekino/blob/fix/ark-agent-reasoning/docs/design/03-product-reassessment/ark-agent-reasoning-trd.md"
+    }
+   ]
   }
  ]
 }</script>

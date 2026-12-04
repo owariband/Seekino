@@ -26,6 +26,7 @@ from gateway.agent_model.tool_loop import (
     _validated_agent_turn,
 )
 from gateway.openai.structured import OpenAIStructuredToolAgentModel
+from gateway.openai.profiles import ReasoningEffort, completion_options
 from gateway.usage import track_model_call
 from gateway.media import require_vision_input
 
@@ -61,6 +62,7 @@ def request_ark_function_turn(
     require_visible_text_on_stop: bool,
     stream: bool = True,
     temperature: float = 0.0,
+    reasoning_effort: ReasoningEffort | None = None,
 ):
     if client is None or model_name is None:
         raise ArkFunctionCallingError("Ark fallback is not configured")
@@ -84,15 +86,9 @@ def request_ark_function_turn(
             response = request_chat_completion(
                 client.chat.completions, usage_call=call,
                 model=model_name,
-                messages=[
-                    {
-                        key: value for key, value in message.items()
-                        if key != "reasoning_content"
-                    }
-                    for message in messages
-                ],
+                messages=messages,
                 stream=stream,
-                temperature=temperature,
+                **completion_options("ark", reasoning_effort, temperature=temperature),
                 max_completion_tokens=max_output_tokens,
                 timeout=timeout,
                 tools=tool_specs,
@@ -155,6 +151,8 @@ class ArkFunctionCallingModel:
         fallback_stream: bool | None = None,
         fallback_temperature: float | None = None,
         fallback_supports_vision_input: bool = False,
+        reasoning_effort: ReasoningEffort | None = None,
+        fallback_reasoning_effort: ReasoningEffort | None = None,
     ) -> None:
         if not model.strip():
             raise ValueError("model must not be empty")
@@ -175,6 +173,10 @@ class ArkFunctionCallingModel:
             )
         self._stream = stream
         self.temperature = temperature
+        completion_options("ark", reasoning_effort)
+        completion_options("ark", fallback_reasoning_effort)
+        self.reasoning_effort = reasoning_effort
+        self._fallback_reasoning_effort = reasoning_effort if fallback_reasoning_effort is None else fallback_reasoning_effort
         self._fallback_temperature = temperature if fallback_temperature is None else fallback_temperature
         self._fallback_stream = stream if fallback_stream is None else fallback_stream
         self.model_name = model
@@ -184,6 +186,7 @@ class ArkFunctionCallingModel:
         has_fallback = fallback_model is not None and (
             fallback_model != model or self._fallback_stream != self._stream
             or self._fallback_temperature != self.temperature
+            or self._fallback_reasoning_effort != self.reasoning_effort
         )
         self.fallback_provider_name = ARK_PROVIDER if has_fallback else None
         self.fallback_model_name = fallback_model if has_fallback else None
@@ -262,6 +265,7 @@ class ArkFunctionCallingModel:
                         model_name=model_name,
                         stream=self._fallback_stream if fallback_active else self._stream,
                         temperature=self._fallback_temperature if fallback_active else self.temperature,
+                        reasoning_effort=self._fallback_reasoning_effort if fallback_active else self.reasoning_effort,
                         max_output_tokens=max_output_tokens,
                         tools=tools,
                         messages=messages,
@@ -354,11 +358,14 @@ class ArkFunctionCallingFallback:
         supports_vision_input: bool = False,
         stream: bool = True,
         temperature: float = 0.0,
+        reasoning_effort: ReasoningEffort | None = None,
     ) -> None:
         if not model.strip():
             raise ValueError("model must not be empty")
         self._stream = stream
         self.temperature = temperature
+        completion_options("ark", reasoning_effort)
+        self.reasoning_effort = reasoning_effort
         self.model_name = model
         self.supports_vision_input = supports_vision_input
         self.max_output_tokens = max_output_tokens
@@ -394,6 +401,7 @@ class ArkFunctionCallingFallback:
             model_name=self.model_name,
             stream=self._stream,
             temperature=self.temperature,
+            reasoning_effort=self.reasoning_effort,
             max_output_tokens=self.max_output_tokens,
             tools=tools,
             messages=messages,
@@ -421,9 +429,12 @@ class ArkStructuredFallback:
         supports_vision_input: bool = False,
         stream: bool = True,
         temperature: float = 0.0,
+        reasoning_effort: ReasoningEffort | None = None,
     ) -> None:
         self._stream = stream
         self.temperature = temperature
+        completion_options("ark", reasoning_effort)
+        self.reasoning_effort = reasoning_effort
         self.model_name = model
         self.supports_vision_input = supports_vision_input
         self.max_output_tokens = max_output_tokens
@@ -443,7 +454,8 @@ class ArkStructuredFallback:
             cleanup.callback(client.close)
         return build_openai_chat_model(
             provider_name=ARK_PROVIDER,
-            api_profile="standard",
+            api_profile="ark",
+            reasoning_effort=self.reasoning_effort,
             model_name=self.model_name,
             stream=self._stream,
             temperature=self.temperature,
@@ -477,6 +489,7 @@ class ArkStructuredToolAgentModel(OpenAIStructuredToolAgentModel):
         stream: bool = True,
         temperature: float = 0.0,
         fallback_supports_vision_input: bool = False,
+        reasoning_effort: ReasoningEffort | None = None,
     ) -> None:
         super().__init__(
             model, stream=stream, temperature=temperature,
@@ -487,7 +500,8 @@ class ArkStructuredToolAgentModel(OpenAIStructuredToolAgentModel):
             fallback_model=fallback_model,
             fallback_adapter=fallback_adapter,
             provider_name=ARK_PROVIDER,
-            api_profile="standard",
+            api_profile="ark",
+            reasoning_effort=reasoning_effort,
             base_url=ARK_OPENAI_BASE_URL,
             client=client,
             client_factory=(

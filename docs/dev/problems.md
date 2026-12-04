@@ -3041,3 +3041,8 @@ micrograd v5 共 146 块，整集 90 分 04.884 秒。调度反复锁取候选�
 修复让 Desktop 父子共用 Gateway 工厂，默认0.85、显式null保留静态；步数继承SDK，输出取所选模型与明确限额。回归覆盖模型切换、缓存与失败回退。真实参数已观察到，但本轮选材因浏览器扩展断开中断。近满窗质量和恢复连接后的选材仍待验，当前状态见[工作台](workbench.html)。[TRD](../design/03-product-reassessment/chat-harness-parameters-trd.md) · [证据](../report/gateway/agent_model/chat-harness-parameters-20261204/README.md)
 
 2026-12-04 同日补充：#196 继续移除 Desktop 与 Bootstrap 重复的预算和模型构造，统一经共享 Chat 装配入口；旧个人连接进入 Gateway 工厂。最新226项与17项交叉分组回归通过，真实选材复验边界不变。
+### ARK-AGENT-REASONING-01　Ark Agent 丢弃推理档位与工具轮次状态，配置对照无效
+
+2026-12-04。#197 验收中配置 none／low 均未改变 Chat 请求。共享工厂未给 Ark Agent 传递档位，请求又删除 reasoning_content；供应商 encrypted_content 也未跨轮保存。不能因此判断推理模式的选材效果。
+
+#198 补齐共享主备、父子模型及多轮状态。475 项相关回归通过，真实 none／low 最小工具调用确认实际档位与加密状态回传；未改变 step、token 或超时。主题闭环质量继续在 #197 验收。[TRD](../design/03-product-reassessment/ark-agent-reasoning-trd.md) · [证据](../report/gateway/agent_model/ark-reasoning-20261204/README.md) · [工作台](workbench.html)
