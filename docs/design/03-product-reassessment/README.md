@@ -6,6 +6,8 @@
 
 ## 本阶段的提出背景
 
+2026-12-03，Chat 引入 OpenCLI 的平台命令发现、真实参数与使用 Skill，让同一 Supervisor 从主题自主搜索、读取字幕并选择内容。Desktop 装配本机服务，Cloud 当前不开放；真实同题对照也暴露了调用预算不足和仅凭简介推荐的问题，详见 [OpenCLI 研究与选材 TRD](chat-opencli-research-trd.md)、[验收报告](../../report/server/desktop/opencli-2026-12-03/README.md) 和 [PR #195](https://github.com/owariband/Seekino/pull/195)，依赖 #194。
+
 2026-12-02，Chat 视频获取需求从错误的 Server 优先、Desktop 独立 Agent 方案，调整为 Desktop 与 Cloud 共用 `agent/chat/supervisor.py`，通过统一装配和能力管理控制工具开放范围。先在 Desktop 验收 Bilibili，Cloud 暂不开放自动下载与 Sandbox；2026-12-03 已完成共享接线、统一工具执行校验和受控全流程；真实短样本已完成搜索、下载、解析索引与 Qt 来源回看，Schema 对照和显式配置边界见报告。[Chat 视频获取与解析控制 TRD](chat-video-ingestion-trd.md) · [PR #194](https://github.com/owariband/Seekino/pull/194) · [工作台 CHAT-INGEST-01](../../dev/workbench.html)
 
 2026-11-25，空资料库首页清理导入框和 Kino 周围的胶片装饰，窄窗口也会显示 Kino 和地面。[空资料库布局](desktop-empty-library-layout.md)
@@ -55,6 +57,7 @@ hypnos 于 **2026-04-27 入职实习**，到这次面试复盘时已接近半年
 | 文档 | 时间归属与证据 | 提出时的视角与背景 | 本次整理时的阅读边界 |
 |---|---|---|---|
 | [Chat 视频获取与解析控制](chat-video-ingestion-trd.md) | 2026-12-01 提出查资料、下载、导入与解析控制需求；2026-12-02 根据源码纠正共享架构 | 同一 Supervisor 编排工具，由专门模块管理部署策略、授权与执行能力；Desktop 优先 Bilibili，Cloud 暂不开放自动下载／Sandbox | 共享接线、真实短样本解析检索和原生来源回看已验证，长样本失败与发布范围另行说明；此前被放弃方案的测试不计为现方案验收，见 [#194](https://github.com/owariband/Seekino/pull/194) 与工作台 CHAT-INGEST-01 |
+| [OpenCLI 平台研究与选材](chat-opencli-research-trd.md) | 2026-12-03，网页摘要不足以支持主题选材 | 同一 Supervisor 发现平台命令和 Skill、读取真实字幕并选择内容；宿主控制执行范围 | macOS 源码入口与单主题真实试点已验证，自动字幕和抽读边界见报告；依赖 #194，交付 #195，状态见工作台 CHAT-OPENCLI-01 |
 | [Event 查询有界内容读取](event-query-bounded-content-trd.md) | 2026-11-13，Event 查询在 ES 召回前加载选中范围的全部 Chunk 正文与索引缓存 | 前置只读 COMPLETE 任务、冻结 Event 目标与 INDEX 版本元数据；候选回源有界，完整 detail 延迟加载、仅投影 compact / camera_hints，发布写入与显式审计保留 | 实现完成，修正前定向回归通过；小字段保留待最终回归，部署与真实效果待验，见 [#154](https://github.com/owariband/Seekino/pull/154) 与工作台 `RAG-QUERY-MEM-01` |
 | [首页明暗主题切换](theme-transition-trd.md) | 2026-11-09，线上观看首页的封面与页面换色不同步 | 让画布与预览画面协调变亮或变暗，保留正片色彩 | [PR #80](https://github.com/owariband/Seekino/pull/80) |
 | [parse-media-link-lease-trd.md](parse-media-link-lease-trd.md) | 2026-11-07，198 帧交付逐个触发 chunk 续租 | 清单就绪后与交付前各校验一次 | [PR #75](https://github.com/owariband/Seekino/pull/75) |

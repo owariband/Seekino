@@ -9,6 +9,7 @@ from pydantic import BaseModel, ValidationError
 from agent.chat.common.state import ExecutionControl
 from agent.chat.common.tool import build_agent_tool
 from agent.utils.tool_result import JsonToolResult, ToolError
+from agent.utils.errors import AgentToolFeedbackError
 from server.config.chat_tools import ChatToolsConfig
 
 
@@ -83,10 +84,14 @@ class ChatTools:
             return self._failure("INVALID_ARGUMENTS", "工具参数不符合声明的格式。")
         try:
             result = spec.handler(self.services[spec.service], parsed, context)
+        except AgentToolFeedbackError:
+            # Preserve structured retry advice (for example a readable range)
+            # for build_agent_tool instead of converting it to a generic denial.
+            raise
         except (ValueError, LookupError) as error:
             return self._failure("OPERATION_REJECTED", str(error))
         context.control.check()
-        return JsonToolResult(success=True, payload=result)
+        return result if isinstance(result, JsonToolResult) else JsonToolResult(success=True, payload=result)
 
     def tools(self, context: ToolContext, *, maximum_result_bytes: int):
         result = []

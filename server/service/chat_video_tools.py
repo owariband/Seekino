@@ -53,7 +53,7 @@ def register_video_tools(tools: ChatTools) -> None:
         ("create_series", "Create a named destination series when the user wants a new collection. Available only for the whole local library scope.",
          "video_ingestion", "library.write", CreateSeriesArguments,
          lambda service, args, context: service.create_series(args.name, context)),
-        ("download_video", "Download ONE public Bilibili video URL to the selected series, then automatically import and enqueue parsing. Use search_web with site:bilibili.com/video to find sources. Returns a download task ID immediately; get_download_status tracks the separate download/import stages. Never claim parsing completed from a download receipt.",
+        ("download_video", "Download ONE public Bilibili video URL to the selected series, then automatically import and enqueue parsing. Research sources with available platform tools or search_web before selecting a URL. Returns a download task ID immediately; get_download_status tracks the separate download/import stages. Never claim parsing completed from a download receipt.",
          "video_ingestion", "video.import", DownloadArguments,
          lambda service, args, context: service.download(args.url, args.series_id, args.episode, context)),
         ("get_download_status", "Read the actual download/import status and resulting video_id/parse_task_id. Use wait_seconds=10 for bounded monitoring instead of rapid polling. Tasks are scoped to this application run; use parse status after import. Newly imported media becomes searchable in the NEXT Chat turn.",

@@ -2,8 +2,13 @@
 # A required entitlement must be supplied by a trusted authorization source.
 desktop:
   execution_backend: local
-  enabled_features: [video_ingestion, parse_management]
+  enabled_features: [video_ingestion, parse_management, platform_research]
   required_entitlements: {}
+  opencli:
+    # Reviewed research commands only. OpenCLI calls local downloads "read" too;
+    # downloading/importing remains owned by Seekino's existing task service.
+    sites:
+      bilibili: [search, video, subtitle, summary, comments, hot, ranking, user-videos]
 server:
   execution_backend: disabled
   enabled_features: []

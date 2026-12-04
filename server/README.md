@@ -29,6 +29,8 @@ source 始终是 MySQL，ES 是可按当前合同重建的派生数据。
 
 ## Chat 正文流式与计时证据
 
+Desktop 的共享 Chat 可装配本机 OpenCLI 平台资料服务，配置、浏览器连接与命令扩展见 [Desktop OpenCLI 使用说明](../deploy/desktop-opencli.md)。Cloud 当前不装配该服务；这项接入不改变正式 Server 的存储或部署要求。
+
 Deep Agents 的实时正文仍通过持久化后的累积 `answer.snapshot` 发送，`textStream` 可选字段携带模型调用和增量来源；非流式、恢复快照及完成后补发不伪造来源。新增 `answer.model.completed` 仅表示一次模型调用结束，整轮完成仍等待原业务校验和持久提交。
 
 `service/agent_chat_stream.py` 在写库前合并普通正文快照：每次模型调用首段立即保存，后续在增量到达时按 50 ms 间隔选择最新快照。业务边界刷新暂存正文，模型完成后的刷新不带实时来源；取消/失败也保存已接收的合法前缀。该策略由 Server 执行，Supervisor 只组装并校验回答。断开 SSE 不自动重跑请求；现有权限、版本与恢复合同继续生效，无数据库 Schema 迁移。

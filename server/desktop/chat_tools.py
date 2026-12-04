@@ -11,6 +11,8 @@ from server.repository.library import SeriesConflictError
 from server.repository.upload import UploadConflictError, UploadStateError
 from server.service.chat_tools import ChatTools, ToolContext
 from server.service.chat_video_tools import register_video_tools
+from server.service.chat_opencli_tools import register_opencli_tools
+from server.service.opencli import OpenCLI
 from server.service.video_parse_errors import VideoParseConflictError
 
 
@@ -30,10 +32,15 @@ class DesktopChatTools:
                 application._root.resolve() / "media" / "work" / "chat-downloads",
                 self._import, lambda series_id: application.library.series(series_id),
             )
+        self.opencli = None
+        if self.config.execution_backend == "local" and "platform_research" in self.config.enabled_features:
+            self.opencli = OpenCLI(self.config.opencli, maximum_result_bytes=self._maximum_result_bytes)
         self.registry = ChatTools(self.config, {
             "video_library": self, **({"video_downloads": self} if self.downloads is not None else {}),
+            **({"opencli": self.opencli} if self.opencli is not None else {}),
         })
         register_video_tools(self.registry)
+        register_opencli_tools(self.registry)
 
     def close(self):
         if self.downloads is not None:
@@ -48,6 +55,8 @@ class DesktopChatTools:
         permissions = {"library.read", "library.write", "parse.manage"}
         if self.downloads is not None:
             permissions.add("video.import")
+        if self.opencli is not None:
+            permissions.add("platform.read")
         context = ToolContext(
             tenant_id=inputs["tenant_id"], permissions=frozenset(permissions), control=control,
             series_ids=None if whole_library else frozenset(inputs["series_ids"]),
