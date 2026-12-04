@@ -227,7 +227,7 @@ class _AgentChatOpenAI(ChatOpenAI):
         ):
             if payload.get("tool_choice") not in (None, "auto", "none"):
                 payload["tool_choice"] = "auto"
-        if self.api_profile in {"deepseek", "kimi"}:
+        if self.api_profile in {"deepseek", "kimi", "ark"}:
             _copy_assistant_reasoning(
                 self._convert_input(input_).to_messages(), payload["messages"],
             )
@@ -299,13 +299,14 @@ class _AgentChatOpenAI(ChatOpenAI):
                     ),
                 )
         result = super()._create_chat_result(response, generation_info)
-        if self.api_profile in {"deepseek", "kimi"}:
+        if self.api_profile in {"deepseek", "kimi", "ark"}:
             for choice, generation in zip(
                 response.get("choices", []), result.generations,
             ):
-                reasoning = choice.get("message", {}).get("reasoning_content")
-                if isinstance(reasoning, str):
-                    generation.message.additional_kwargs["reasoning_content"] = reasoning
+                for field in ("reasoning_content", "encrypted_content"):
+                    value = choice.get("message", {}).get(field)
+                    if isinstance(value, str):
+                        generation.message.additional_kwargs[field] = value
         valid_tool_call_count = sum(
             len(getattr(generation.message, "tool_calls", None) or [])
             for generation in result.generations
@@ -527,7 +528,7 @@ def build_openai_chat_model(
     request_timeout_seconds: float,
     fallback_model_name: str | None,
     provider_error_types: tuple[type[BaseException], ...] = (OpenAIError,),
-    reasoning_effort: ReasoningEffort = "none",
+    reasoning_effort: ReasoningEffort | None = "none",
     use_legacy_token_parameter: bool | None = None,
     supports_vision_input: bool = False,
     fallback_supports_vision_input: bool = False,
@@ -587,7 +588,7 @@ class OpenAIStructuredToolAgentModel:
         api_profile: OpenAIProfile = "standard",
         base_url: str | None = None,
         api_key: str | None = None,
-        reasoning_effort: ReasoningEffort = "none",
+        reasoning_effort: ReasoningEffort | None = "none",
         client: Any | None = None,
         client_factory: Callable[[], Any] | None = None,
         provider_error_types: tuple[type[BaseException], ...] = (OpenAIError,),
@@ -614,9 +615,9 @@ class OpenAIStructuredToolAgentModel:
             raise ValueError("configure either fallback_model or fallback_adapter")
         if not provider_name.strip():
             raise ValueError("provider_name must not be empty")
-        if api_profile not in {"standard", "deepseek", "kimi"}:
+        if api_profile not in {"standard", "deepseek", "kimi", "ark"}:
             raise ValueError(f"unsupported OpenAI API profile: {api_profile}")
-        if reasoning_effort not in {"none", "low", "high", "max"}:
+        if reasoning_effort not in {"none", "low", "high", "max"} and not (api_profile == "ark" and reasoning_effort is None):
             raise ValueError("unsupported reasoning_effort")
         self._stream = stream
         self.temperature = temperature

@@ -39,3 +39,5 @@ Desktop 只选择模型和装配业务 runtime，Gateway 统一解析来源、�
 相关 Gateway／配置／Bootstrap 531 项通过，另 3 项既有失败在 #195 基线复现；Harness／Desktop 71 项通过，最后 Desktop 装配调整再验 14 项通过；视频解析的 3 项沙箱失败已在宿主隔离库重跑通过。测试分组有交集。完整记录和原始失败边界见[验证报告](../../report/gateway/agent_model/chat-harness-parameters-20261204/README.md)。
 
 真实选材复验因 OpenCLI 浏览器扩展未连接而超时，诊断后已中断，不计业务效果通过。参数修复、测试结果和未部署状态分别记录；工作台 `CHAT-HARNESS-PARAMS-01` 跟进恢复浏览器后的复验。没有迁移用户配置或重启服务。
+
+2026-12-04 后续：#196 已合入 dev。#197 继续验收时发现 Ark Agent 的 `reasoning_effort` 没有传到请求，工具轮次还遗漏推理状态。该缺口由独立 [#198 设计与验证](ark-agent-reasoning-trd.md)处理；本文已有步数、输出和动态压缩结论不扩展为所有配置均已验证。

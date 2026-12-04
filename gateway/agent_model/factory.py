@@ -493,6 +493,7 @@ class AgentModelFactory:
                 api_key=api_key,
                 reasoning_effort=reasoning_effort,
                 fallback_adapter=self._structured_fallback(
+                    reasoning_effort=reasoning_effort,
                     request_timeout_seconds=request_timeout_seconds,
                     max_output_tokens=max_output_tokens,
                 ),
@@ -501,7 +502,9 @@ class AgentModelFactory:
             return ArkStructuredToolAgentModel(
                 **common, stream=self._config.stream,
                 temperature=self._config.temperature,
+                reasoning_effort=reasoning_effort,
                 fallback_adapter=self._structured_fallback(
+                    reasoning_effort=reasoning_effort,
                     request_timeout_seconds=request_timeout_seconds,
                     max_output_tokens=max_output_tokens,
                 ),
@@ -568,6 +571,7 @@ class AgentModelFactory:
                 profile=source.profile,
                 reasoning_effort=reasoning_effort,
                 fallback_adapter=self._loop_fallback(
+                    reasoning_effort=reasoning_effort,
                     request_timeout_seconds=request_timeout_seconds,
                     max_output_tokens=max_output_tokens,
                 ),
@@ -578,6 +582,8 @@ class AgentModelFactory:
             return ArkFunctionCallingModel(
                 model, stream=self._config.stream,
                 temperature=self._config.temperature,
+                reasoning_effort=reasoning_effort,
+                fallback_reasoning_effort=self._fallback_reasoning_effort(reasoning_effort),
                 fallback_stream=self._config.fallback.stream if self._config.fallback is not None else self._config.stream,
                 fallback_temperature=self._config.fallback.temperature if self._config.fallback is not None else self._config.temperature,
                 fallback_model=self._same_ark_fallback_model(),
@@ -638,6 +644,7 @@ class AgentModelFactory:
     def _loop_fallback(
         self,
         *,
+        reasoning_effort: AgentReasoningEffort,
         request_timeout_seconds: float,
         max_output_tokens: int,
     ) -> ArkFunctionCallingFallback | None:
@@ -647,6 +654,7 @@ class AgentModelFactory:
         assert self._config.fallback is not None
         return ArkFunctionCallingFallback(
             self._fallback_model,
+            reasoning_effort=self._fallback_reasoning_effort(reasoning_effort),
             max_output_tokens=self._fallback_max_output_tokens(max_output_tokens),
             request_timeout_seconds=self._fallback_request_timeout(
                 request_timeout_seconds
@@ -660,6 +668,7 @@ class AgentModelFactory:
     def _structured_fallback(
         self,
         *,
+        reasoning_effort: AgentReasoningEffort,
         request_timeout_seconds: float,
         max_output_tokens: int,
     ) -> ArkStructuredFallback | None:
@@ -669,6 +678,7 @@ class AgentModelFactory:
         assert self._config.fallback is not None
         return ArkStructuredFallback(
             self._fallback_model,
+            reasoning_effort=self._fallback_reasoning_effort(reasoning_effort),
             max_output_tokens=self._fallback_max_output_tokens(max_output_tokens),
             request_timeout_seconds=self._fallback_request_timeout(
                 request_timeout_seconds
@@ -678,6 +688,10 @@ class AgentModelFactory:
             stream=self._config.fallback.stream,
             temperature=self._config.fallback.temperature,
         )
+
+    def _fallback_reasoning_effort(self, primary: AgentReasoningEffort) -> AgentReasoningEffort:
+        fallback = self._config.fallback
+        return fallback.reasoning_effort if fallback is not None and fallback.reasoning_effort is not None else primary
 
     def _fallback_max_output_tokens(self, primary: int) -> int:
         fallback = self._config.fallback

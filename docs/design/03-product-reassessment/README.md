@@ -6,6 +6,8 @@
 
 ## 本阶段的提出背景
 
+2026-12-04，主题采集验收发现 Ark Agent 忽略推理档位，工具轮次也丢弃供应商推理状态。[共享 Ark 修复](ark-agent-reasoning-trd.md)补齐实际请求和回传，覆盖主备与父子；#198 的最小工具试点通过不代表 #197 选材闭环已验收。
+
 2026-12-04，核对 Harness 参数发现 Desktop HTTP 模型绕过了已存在的动态容量解析，且仍有图步数、输出预算的隐式覆盖。修复让 Desktop 共用 Gateway 工厂、默认动态比例与所选模型预算，保留明确限额。见[参数与动态接线修复](chat-harness-parameters-trd.md)，依赖 #195；Cloud 历史动态压缩证据继续有效。
 
 2026-12-03，Chat 引入 OpenCLI 的平台命令发现、真实参数与使用 Skill，让同一 Supervisor 从主题自主搜索、读取字幕并选择内容。Desktop 装配本机服务，Cloud 当前不开放；真实同题对照也暴露了调用预算不足和仅凭简介推荐的问题，详见 [OpenCLI 研究与选材 TRD](chat-opencli-research-trd.md)、[验收报告](../../report/server/desktop/opencli-2026-12-03/README.md) 和 [PR #195](https://github.com/owariband/Seekino/pull/195)，依赖 #194。
