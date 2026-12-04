@@ -1,16 +1,13 @@
 """Adapt native model connections and presentation to the shared Chat runtime."""
 from contextlib import ExitStack, contextmanager
-from dataclasses import replace
 
-from gateway.agent_model.context import ContextWindowPolicy
 from gateway.model_factory import GatewayClient
 from gateway.web_search import WebSearcher
-from server.config.agent import AgentServiceConfig
 
 
 @contextmanager
 def open_chat_runtime(library, connection, *, tool_provider=None):
-    from server.service.chat_runtime import build_chat_runtime
+    from server.service.chat_runtime import build_configured_chat_runtime
 
     config, environ = connection
     # Inherited vision settings may include a parse-only fallback without image
@@ -18,42 +15,17 @@ def open_chat_runtime(library, connection, *, tool_provider=None):
     binding = config.resolve_model_binding("vision", environ=environ).model_copy(
         update={"stream": True, "fallback": None},
     )
-    output_tokens = min(config.agent_runtime.get("max_output_tokens", binding.max_output_tokens), binding.max_output_tokens)
-    limits = AgentServiceConfig(**{
-        **{name: getattr(binding, name) for name in (
-            "context_window_tokens", "context_safety_margin_tokens", "auto_compact_tokens", "compact_target_tokens",
-        )},
-        **config.agent_runtime, "max_output_tokens": output_tokens,
-    })
-    max_chars = min(limits.max_prompt_chars, binding.max_input_chars or limits.max_prompt_chars)
-    limits = replace(limits, max_prompt_chars=max_chars)
-    timeout = min(binding.request_timeout_seconds, limits.execution_timeout_seconds)
-    policy = ContextWindowPolicy(
-        context_window_tokens=limits.context_window_tokens, output_reserve_tokens=output_tokens,
-        safety_margin_tokens=limits.context_safety_margin_tokens,
-        auto_compact_tokens=limits.auto_compact_tokens, compact_target_tokens=limits.compact_target_tokens,
-    )
-    options = dict(request_timeout_seconds=timeout, max_output_tokens=output_tokens,
-                   max_input_chars=max_chars, context_window_policy=policy)
     sessions = library.watch_history.supervisor_sessions
-    with ExitStack() as resources, ExitStack() as construction:
+    with ExitStack() as resources:
         gateway = GatewayClient(config, environ=environ, supervisor_sessions=sessions,
                                 allow_local_endpoints=True)
         resources.callback(gateway.close)
-        factory = gateway.create_agent_factory(binding)
-        reasoning = binding.reasoning_effort or limits.supervisor_reasoning_effort
-        query = factory.build_structured(model=binding.model, reasoning_effort=reasoning, mcp=False, **options)
-        construction.callback(query.close)
-        model = factory.build_supervisor(model=binding.model, harness="deepagents", mcp=False,
-            reasoning_effort=reasoning, total_timeout_enabled=limits.total_timeout_enabled, **options)
-        construction.callback(model.close)
-        runtime = build_chat_runtime(
-            video=library._video, artifacts=library._artifacts, agent_config=limits,
-            gateway_config=config, query_model=query, supervisor_model=model,
+        runtime, limits = build_configured_chat_runtime(
+            video=library._video, artifacts=library._artifacts, gateway_config=config,
+            binding=binding, model_factory=gateway.create_agent_factory(binding),
             web_searcher=WebSearcher(config.web_search, environ=environ),
             frame_extractor=_native_frames, tool_provider=tool_provider,
         )
-        construction.pop_all()
         resources.callback(runtime.close)
         yield runtime, limits
 

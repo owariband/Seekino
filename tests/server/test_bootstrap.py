@@ -383,6 +383,11 @@ def test_process_assembly_receives_runtime_configuration(
         "reasoning_effort": "low", "max_output_tokens": 512,
     }
     configuration["supervisor_choices"] = {"chat_choice": "Alternate"}
+    configuration["model_sources"]["http_choice"] = {
+        "adapter": "chat_api", "protocol": "openai_chat", "base_url": "https://personal.example/v1",
+    }
+    configuration["models"]["http_choice"] = {"source": "http_choice", "model": "http-query-model"}
+    configuration["supervisor_choices"]["http_choice"] = "HTTP model"
     if supervisor_backend == "legacy":
         configuration.pop("supervisor_harness", None)
         configuration["models"].pop("supervisor", None)
@@ -664,6 +669,11 @@ def test_process_assembly_receives_runtime_configuration(
             SecretStr("personal-key"), False,
         )
         personal_builds = []
+        discoveries = []
+        def discover(*args, **kwargs):
+            discoveries.append((args, kwargs))
+            return {"personal-query-model": 1_000_000, "http-query-model": 500_000}
+        monkeypatch.setattr("gateway.agent_model.factory.discover_model_context_windows", discover)
         real_personal_structured = personal_models.build_personal_structured
 
         def build_personal_structured(target, **kwargs):
@@ -673,13 +683,27 @@ def test_process_assembly_receives_runtime_configuration(
         monkeypatch.setattr(personal_models, "build_personal_structured", build_personal_structured)
         personal_runtime = services.agent._personal_runtime_factory(personal_target, updated)
         try:
-            assert personal_builds[0][0] is personal_target
+            assert personal_builds[0][0] == personal_target
             assert personal_builds[0][1]["max_input_chars"] == expected_max_input
             assert personal_runtime._video_runtime._query_model.model_name == "personal-query-model"
             assert personal_runtime._video_runtime._query_model.provider_name == "openai_chat"
             assert personal_runtime._model.model_name == "personal-query-model"
+            query_policy = personal_runtime._video_runtime._query_model.context_window_policy
+            assert query_policy == personal_runtime._model._context_window_policy
+            assert query_policy.context_window_tokens == 1_000_000
+            assert query_policy.auto_compact_tokens == 850_000
+            assert len(discoveries) == 1
         finally:
             personal_runtime.close()
+        http_choice = services.model_settings.catalog().find("http_choice")
+        assert http_choice is not None
+        with services.agent._configured_runtime(http_choice, updated) as http_runtime:
+            assert http_runtime.model_name == "http-query-model"
+            query_policy = http_runtime._video_runtime._query_model.context_window_policy
+            assert query_policy == http_runtime._model._context_window_policy
+            assert query_policy.context_window_tokens == 500_000
+            assert query_policy.auto_compact_tokens == 425_000
+            assert len(discoveries) == 2
         app = create_app(services, settings=settings)
         assert app.state.sse_config == settings.sse
     finally:

@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 
 from agent.chat.supervisor import SupervisorRuntime
-from gateway.config import WebSearchConfig
+from gateway.config import ModelBinding, WebSearchConfig
 from server.config.agent import AgentServiceConfig
-from server.service.chat_runtime import build_chat_runtime
+from server.service.chat_runtime import build_chat_runtime, build_configured_chat_runtime
 
 
 def _video(*, retrieval=None, event_retrieval=None):
@@ -78,6 +78,27 @@ def test_cloud_retains_chunk_retrieval_and_both_frame_paths_use_injected_extract
 def test_missing_retrieval_is_an_explicit_assembly_error():
     with pytest.raises(ValueError, match="Chunk or Event retrieval"):
         _build(_video())
+
+
+@pytest.mark.parametrize("fail_supervisor", [True, False])
+def test_configured_assembly_closes_created_models_on_failure(fail_supervisor):
+    closed = []
+    def supervisor(**options):
+        if fail_supervisor:
+            raise ValueError("supervisor construction failed")
+        return SimpleNamespace(model_name="supervisor", close=lambda: closed.append("supervisor"))
+    factory = SimpleNamespace(
+        build_structured=lambda **options: SimpleNamespace(model_name="query", close=lambda: closed.append("query")),
+        build_supervisor=supervisor,
+    )
+    with pytest.raises(ValueError, match="supervisor construction|Chunk or Event retrieval"):
+        build_configured_chat_runtime(
+            video=_video(), artifacts=object(), agent_config=AgentServiceConfig(),
+            gateway_config=SimpleNamespace(web_search=WebSearchConfig()), model_factory=factory,
+            binding=ModelBinding(source="source", model="model", request_timeout_seconds=60,
+                                 max_output_tokens=2048, max_input_chars=100000),
+        )
+    assert closed == (["query"] if fail_supervisor else ["supervisor", "query"])
 
 
 def test_shared_assembly_imports_without_cloud_drivers_or_native_model_sdks():

@@ -408,6 +408,11 @@ class AgentModelFactory:
             context_window_policy=context_window_policy,
             mcp=mcp,
         )
+        # A registered HTTP selection uses the API harness even when the
+        # application's default selection is a native Codex connection.
+        if harness == "codex" and isinstance(self._primary, (ChatAPISourceConfig, OpenAIVisionSourceConfig)):
+            harness = "deepagents"
+            options["mcp"] = False
         if harness == "deepagents":
             return self.build_deep_agent(**options, total_timeout_enabled=total_timeout_enabled)
         if harness != "codex":

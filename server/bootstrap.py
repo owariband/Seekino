@@ -6,12 +6,10 @@ from dataclasses import dataclass, field, replace
 
 from agent.chat.supervisor import SupervisorRuntime
 from agent.chat.query_hook import QueryHook
-from agent.chat.realtime_understanding import RealtimeUnderstandingRuntime
-from gateway.agent_model.context import ContextWindowPolicy
 from gateway.agent_model.deepagents import DeepAgentSessionStore
 from gateway.agent_model.factory import AgentModelFactory
 from gateway.config import (
-    ChatAPISourceConfig, ClaudeCodeModelSourceConfig, CodexModelSourceConfig, GatewayConfig, ModelBinding, load_config,
+    ClaudeCodeModelSourceConfig, CodexModelSourceConfig, GatewayConfig, ModelBinding, load_config,
 )
 from gateway.model_factory import GatewayClient
 from gateway.personal_endpoint import PersonalModelTarget
@@ -51,7 +49,7 @@ from .service.realtime_understanding import RealtimeUnderstandingService
 from .service.upload import UploadService
 from .service.video_parse_media import VideoParseMediaService
 from .service.video_summarize import VideoSummarizeService
-from .service.chat_runtime import build_chat_runtime as assemble_chat_runtime
+from .service.chat_runtime import build_configured_chat_runtime as assemble_chat_runtime
 from .config.chat_tools import load_chat_tools
 from .service.chat_tools import ChatTools, ToolContext
 from .service.chat_video_tools import register_video_tools
@@ -294,105 +292,23 @@ def _build_application_services(
         _validate_cloud_agent_timeout(settings, agent_config)
         if settings.auth.mode == "cloud":
             agent_config = replace(agent_config, limits_enabled=True)
-        # Assemble the selected Supervisor's model controls once. Both roles
-        # consume the same binding, output budget, character guard and deadline.
-        request_timeout = min(
-            timeout for timeout in (
-                settings.agent_request_timeout_seconds,
-                agent_config.execution_timeout_seconds if agent_config.total_timeout_enabled else None,
-                binding.request_timeout_seconds,
-            ) if timeout is not None
+        runtime, _ = assemble_chat_runtime(
+            video=video, artifacts=artifact_store, agent_config=agent_config,
+            gateway_config=gateway_config, binding=binding, model_factory=model_factory,
+            harness=harness, request_timeout_seconds=settings.agent_request_timeout_seconds,
+            personal_target=target, session_store=supervisor_sessions,
+            allow_local=settings.auth.mode == "local", realtime_host=realtime_service,
+            tool_provider=lambda inputs, control: chat_tools.tools(
+                ToolContext(tenant_id=inputs["tenant_id"], permissions=frozenset(),
+                            control=control, series_ids=frozenset(inputs["series_ids"])),
+                maximum_result_bytes=agent_config.max_tool_result_bytes,
+            ),
+            query_hook=QueryHook(
+                gateway_config.query_hook, QueryHookModels(gateway_config.query_hook),
+                decision_model=query_hook_model, rewrite_model=rewrite_model,
+            ) if gateway_config.query_hook.enabled else None,
         )
-        max_output_tokens = min(agent_config.max_output_tokens, binding.max_output_tokens)
-        max_prompt_chars = (
-            min(agent_config.max_prompt_chars, binding.max_input_chars)
-            if binding.max_input_chars is not None else agent_config.max_prompt_chars
-        )
-        agent_config = replace(agent_config, max_prompt_chars=max_prompt_chars)
-        context_window_policy = ContextWindowPolicy(
-            context_window_tokens=agent_config.context_window_tokens,
-            output_reserve_tokens=max_output_tokens,
-            safety_margin_tokens=agent_config.context_safety_margin_tokens,
-            auto_compact_tokens=agent_config.auto_compact_tokens,
-            compact_target_tokens=agent_config.compact_target_tokens,
-        )
-        model_name = target.model_id if target is not None else binding.model
-        # A personal ChatAPI target has no reasoning-effort feature; it reuses
-        # the target model/protocol/vision rather than a global model.
-        if target is not None:
-            reasoning_effort = "none"
-        elif binding.reasoning_effort is not None:
-            reasoning_effort = binding.reasoning_effort
-        else:
-            reasoning_effort = agent_config.supervisor_reasoning_effort
-
-        def close_model(model) -> None:
-            close = getattr(model, "close", None)
-            if callable(close):
-                close()
-
-        if target is not None:
-            from gateway.personal_models import build_personal_structured, build_personal_supervisor
-
-            query_model = build_personal_structured(
-                target, request_timeout_seconds=request_timeout,
-                max_output_tokens=max_output_tokens, max_input_chars=max_prompt_chars,
-                context_window_policy=context_window_policy,
-                allow_local=settings.auth.mode == "local",
-            )
-        else:
-            query_model = model_factory.build_structured(
-                model=model_name, request_timeout_seconds=request_timeout,
-                max_output_tokens=max_output_tokens, max_input_chars=max_prompt_chars,
-                context_window_policy=context_window_policy,
-                reasoning_effort=reasoning_effort, mcp=False,
-            )
-        try:
-            if target is not None:
-                supervisor_model = build_personal_supervisor(
-                    target, session_store=supervisor_sessions,
-                    allow_local=settings.auth.mode == "local",
-                    request_timeout_seconds=request_timeout,
-                    max_output_tokens=max_output_tokens, max_input_chars=max_prompt_chars,
-                    context_window_policy=context_window_policy,
-                    total_timeout_enabled=agent_config.total_timeout_enabled,
-                )
-            else:
-                supervisor_model = model_factory.build_supervisor(
-                    harness=harness, mcp=harness == "codex", model=model_name,
-                    request_timeout_seconds=request_timeout,
-                    max_output_tokens=max_output_tokens, max_input_chars=max_prompt_chars,
-                    context_window_policy=context_window_policy,
-                    total_timeout_enabled=agent_config.total_timeout_enabled,
-                    reasoning_effort=reasoning_effort,
-                )
-        except BaseException:
-            close_model(query_model)
-            raise
-        try:
-            return assemble_chat_runtime(
-                video=video, artifacts=artifact_store, agent_config=agent_config,
-                gateway_config=gateway_config, query_model=query_model,
-                supervisor_model=supervisor_model,
-                tool_provider=lambda inputs, control: chat_tools.tools(
-                    ToolContext(tenant_id=inputs["tenant_id"], permissions=frozenset(),
-                                control=control, series_ids=frozenset(inputs["series_ids"])),
-                    maximum_result_bytes=agent_config.max_tool_result_bytes,
-                ),
-                realtime_runtime=RealtimeUnderstandingRuntime(
-                    host=realtime_service,
-                    execution_timeout_seconds=agent_config.execution_timeout_seconds,
-                    max_prompt_chars=agent_config.max_prompt_chars,
-                ),
-                query_hook=QueryHook(
-                    gateway_config.query_hook, QueryHookModels(gateway_config.query_hook),
-                    decision_model=query_hook_model, rewrite_model=rewrite_model,
-                ) if gateway_config.query_hook.enabled else None,
-            )
-        except BaseException:
-            close_model(query_model)
-            close_model(supervisor_model)
-            raise
+        return runtime
 
     model_settings = ModelSettings(settings.model_config_path, allow_local=settings.auth.mode == "local",
                                    validate_deployment=lambda config: _parse_defaults(settings, config))
@@ -402,16 +318,12 @@ def _build_application_services(
         # Bind each turn to one validated document, including credentials. Its
         # resources outlive streaming and are closed after the worker finishes.
         with ExitStack() as resources:
-            source = selection.config.source(selection.binding.source)
-            if isinstance(source, ChatAPISourceConfig):
-                target = selection.target(environ=model_settings.environ)
-                runtime = build_chat_runtime(config, binding=selection.binding, target=target)
-            else:
-                client = GatewayClient(selection.config, supervisor_sessions=supervisor_sessions, allow_local_endpoints=model_settings.allow_local)
-                resources.callback(client.close)
-                factory = client.create_agent_factory(selection.binding)
-                runtime = build_chat_runtime(config, binding=selection.binding, model_factory=factory,
-                                             harness=selection.config.supervisor_harness)
+            client = GatewayClient(selection.config, supervisor_sessions=supervisor_sessions,
+                                   allow_local_endpoints=model_settings.allow_local)
+            resources.callback(client.close)
+            factory = client.create_agent_factory(selection.binding)
+            runtime = build_chat_runtime(config, binding=selection.binding, model_factory=factory,
+                                         harness=selection.config.supervisor_harness)
             resources.callback(runtime.close)
             yield runtime
 

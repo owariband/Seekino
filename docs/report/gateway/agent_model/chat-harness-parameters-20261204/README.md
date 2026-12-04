@@ -36,3 +36,13 @@
 OpenCLI 的发现和命令描述成功，但后续 5 次平台命令超时；`opencli doctor` 确认 daemon 正常、Browser Bridge 扩展未连接，普通 DDGS 回退也失败。诊断后中断试点，退出码 130，未得到选材结果。因此真实参数接线已观察到，最终选材和近满窗压缩质量没有在此轮通过。不能把此前 #195 的成功试点替换成本轮成功。
 
 脱敏参数、用量和失败证据见 [evidence.json](evidence.json)。原始记录只留本机 `outputs/opencli-acceptance/harness-aligned/`，未提交凭据、浏览器资料或平台全文。后续恢复既有测试浏览器扩展连接后重跑选材；本报告不证明安装包、Windows、生产部署或长期运行效果。
+
+## 同日补修：两端共用模型装配入口
+
+前一提交修复了 Desktop 的容量发现旁路，但 Bootstrap 与 Desktop 仍各自计算预算、构造父子模型；Server 的个人连接仍直接调用底层构造器。只共用 Supervisor 和业务工具，不能代表模型配置链路已经共用。
+
+本次把上述操作集中到 `server/service/chat_runtime.py::build_configured_chat_runtime`。两端宿主只供应模型选择、服务、会话、权限和资源约束；注册 HTTP 与旧个人连接统一经过 Gateway 工厂。个人连接保留输入转换，实际容量发现、模型构造和安全地址策略均复用工厂。注册 HTTP 在应用默认 Codex 时仍选择 API Harness，保持原选择语义。
+
+最新验证：`tests/server/test_chat_runtime.py`、`tests/server/test_bootstrap.py`、`tests/gateway/test_agent_factory.py` 合计 **226 passed**；Desktop 入口与 OpenCLI、共享 Runtime 共 **17 passed**，两组有交集。Server 36 组装配组合新增了旧个人连接1000000／850000、注册HTTP500000／425000的父子一致与单次发现断言；另外覆盖空密钥本地连接、模型构造失败及 Runtime 构造失败的资源释放。36 条初次失败来自旧测试的 Python 对象身份断言，现改为连接目标的字段相等，并增加上述实际策略断言；Desktop 精简环境不能收集需要 Codex SDK 的 Gateway 文件，该文件已在完整根环境通过，没有安装新依赖。
+
+本轮没有重跑外部 B站或模型质量试点；前文浏览器断连及未部署边界保持。这里证明共享装配和兼容回归，不替代视频完整流程与近满窗效果验收。

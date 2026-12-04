@@ -3039,3 +3039,5 @@ micrograd v5 共 146 块，整集 90 分 04.884 秒。调度反复锁取候选�
 2026-12-04。Cloud 的动态容量实现没有撤销，但 Desktop HTTP 模型直接构造个人客户端，未进入共享 factory；vision 绑定也未开启 supervisor 的比例策略。另有共享图步数1000000覆盖、观看输出2048与示例runtime4096覆盖。
 
 修复让 Desktop 父子共用 Gateway 工厂，默认0.85、显式null保留静态；步数继承SDK，输出取所选模型与明确限额。回归覆盖模型切换、缓存与失败回退。真实参数已观察到，但本轮选材因浏览器扩展断开中断。近满窗质量和恢复连接后的选材仍待验，当前状态见[工作台](workbench.html)。[TRD](../design/03-product-reassessment/chat-harness-parameters-trd.md) · [证据](../report/gateway/agent_model/chat-harness-parameters-20261204/README.md)
+
+2026-12-04 同日补充：#196 继续移除 Desktop 与 Bootstrap 重复的预算和模型构造，统一经共享 Chat 装配入口；旧个人连接进入 Gateway 工厂。最新226项与17项交叉分组回归通过，真实选材复验边界不变。

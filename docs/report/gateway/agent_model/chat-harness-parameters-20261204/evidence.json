@@ -99,5 +99,15 @@
     "daemonRunning": true,
     "extensionConnected": false,
     "error": "Browser Bridge extension not connected"
+  },
+  "shared_assembly_regression": {
+    "gateway_and_server_passed": 226,
+    "desktop_and_shared_passed": 17,
+    "groups_overlap": true,
+    "personal_context_tokens": 1000000,
+    "personal_trigger_tokens": 850000,
+    "registered_http_context_tokens": 500000,
+    "registered_http_trigger_tokens": 425000,
+    "live_rerun": false
   }
 }

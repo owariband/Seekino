@@ -220,7 +220,7 @@ models:
 
 最近消息保留预算沿用原共享策略，并确保小于新触发值；它不包含摘要、system prompt 和工具定义，不能直接作为完整压缩后输入。Deep Agents 的摘要与 structured Query 的本地窗口替换仍由各自运行时执行，本策略不包含后台 compact。应用字符保护 `max_prompt_chars` 与模型 `max_input_chars` 仍取较小值，可能先于 token 阈值触发；动态容量不会静默取消这项保护，也不另设 Query 专属限制。
 
-Desktop 的注册 HTTP 连接经同一个 AgentModelFactory 构造父子模型，已接入容量发现；未注册的 Server 个人会话 target 仍沿用其既有装配。原生 Codex／Claude 继续由原生 runtime 管上下文，不套 API 窗口。Parse 的生成调用与冻结任务快照沿用原合同。
+Desktop 与 Server 都调用 `server/service/chat_runtime.py::build_configured_chat_runtime`，统一计算请求控制、构造父子模型并装配业务 Runtime。注册 HTTP 连接和旧个人连接均进入 AgentModelFactory；旧个人 target 只在 Gateway 转成临时绑定，复用相同容量解析。注册 HTTP 模型使用 API Harness，即使应用默认模型是原生 Codex 连接，也不把 HTTP 请求转给 Codex。原生 Codex／Claude 继续由原生 runtime 管上下文，不套 API 窗口。Parse 的生成调用与冻结任务快照沿用原合同。
 
 Deep Agents 图执行步数直接继承锁定 SDK 的默认值（0.7.23 为 9999），不再由 Seekino 覆盖为 1000000。图步数不是模型调用次数。Desktop 的输出 token 取当前模型绑定值；只有明确填写 `agent_runtime.max_output_tokens` 时才再取较小值。示例 runtime 不再写入 4096，旧观看连接不再写入 2048。Cloud 明确的资源限制、请求超时、字符保护及压缩后的近期消息保留预算仍由各自配置决定，不能将本次修复理解为所有业务限制都被取消。见 [参数与动态接线修复](design/03-product-reassessment/chat-harness-parameters-trd.md)。
 

@@ -600,6 +600,33 @@ def _ratio_binding(**updates: object) -> ModelBinding:
     return ModelBinding(**values)
 
 
+@pytest.mark.parametrize("key", ["personal-secret", ""])
+def test_legacy_personal_selection_enters_registered_factory(monkeypatch, key):
+    from pydantic import SecretStr
+    from gateway import personal_models
+    from gateway.personal_endpoint import PersonalModelTarget
+    captured = []
+    def build(target, **options):
+        captured.append((target, options))
+        return SimpleNamespace()
+    monkeypatch.setattr(personal_models, "build_personal_structured", build)
+    monkeypatch.setattr(personal_models, "build_personal_supervisor", build)
+    monkeypatch.setattr(agent_factory, "discover_model_context_windows", lambda *a, **kw: {"role-model": 1_000_000})
+    target = PersonalModelTarget("openai_chat", "http://localhost:7878/v1", "role-model", SecretStr(key), False)
+    store = agent_factory.DeepAgentSessionStore()
+    factory = personal_models.build_personal_factory(target, binding=_ratio_binding(), session_store=store, allow_local=True)
+    try:
+        factory.build_structured(**_build_arguments())
+        factory.build_supervisor(harness="deepagents", **_build_arguments())
+        assert [row[0] for row in captured] == [target, target]
+        assert all(row[1]["allow_local"] is True for row in captured)
+        assert captured[0][1]["context_window_policy"] == captured[1][1]["context_window_policy"]
+        assert captured[0][1]["context_window_policy"].auto_compact_tokens == 850_000
+    finally:
+        factory.close()
+        store.close()
+
+
 @pytest.mark.parametrize("protocol", ["openai_chat", "openai_responses", "anthropic_messages", "gemini"])
 @pytest.mark.parametrize("metadata", [True, False])
 def test_registered_http_models_share_dynamic_policy_and_discovery(monkeypatch, protocol, metadata):
