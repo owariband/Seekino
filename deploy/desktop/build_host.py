@@ -28,10 +28,12 @@ def copy_business_files(resources: Path) -> None:
                 continue
             if rel.as_posix() in {"server/main.py", "server/cli.py", "server/bootstrap.py"}:
                 continue
-            if rel.parts[:2] in {
+            if (rel.parts[:2] in {
                 ("gateway", "bridge"), ("gateway", "codex"), ("gateway", "claude_code"),
                 ("server", "caller"), ("server", "api"), ("server", "router"), ("server", "skills"),
-            } or (rel.parts[:2] == ("server", "storage") and src.stem.startswith("elasticsearch")):
+            } and rel.as_posix() not in {"server/api/__init__.py", "server/api/chat_mcp.py"}) or (
+                rel.parts[:2] == ("server", "storage") and src.stem.startswith("elasticsearch")
+            ):
                 continue
             target = resources / rel
             target.parent.mkdir(parents=True, exist_ok=True)

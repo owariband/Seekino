@@ -174,9 +174,10 @@ class Workspace(QObject):
     jobs = _state_property("QVariantList", "jobs", jobsChanged)
     hits = _state_property("QVariantList", "hits", hitsChanged)
 
-    def __init__(self, root=None, parent=None, *, credentials=None):
+    def __init__(self, root=None, parent=None, *, credentials=None, mcp_port=None):
         super().__init__(parent)
         self.root = Path(root) if root is not None else default_library_root()
+        self._mcp_port = mcp_port
         from .library_tools import LibraryTools
         self._library_tools = LibraryTools(self, _request)
         self._credentials = credentials
@@ -297,7 +298,8 @@ class Workspace(QObject):
                 keys = self._read_credentials(names, warnings=warnings)
             except (OSError, RuntimeError) as exc:
                 warnings.append(str(exc))
-            _request("open", root=str(self.root), keys=keys)
+            _request("open", root=str(self.root), keys=keys,
+                     **({"mcpPort": self._mcp_port} if self._mcp_port is not None else {}))
             self._backend_opened = True
             settings = self._with_services(_request("modelSettings", root=str(self.root)), warnings)
             return settings, "\n".join(dict.fromkeys(warnings)), _snapshot(set())

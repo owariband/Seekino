@@ -1,5 +1,6 @@
 """Connect shared tool declarations to the existing native library operations."""
 from threading import Event, Lock
+from dataclasses import asdict
 from time import monotonic
 
 from agent.utils.errors import AgentToolOutputError
@@ -10,7 +11,7 @@ from server.constants.tenant import DEFAULT_LOCAL_TENANT_ID
 from server.repository.library import SeriesConflictError
 from server.repository.upload import UploadConflictError, UploadStateError
 from server.service.chat_tools import ChatTools, ToolContext
-from server.service.chat_video_tools import register_video_tools
+from server.service.chat_video_tools import register_video_tools, register_library_source_tools
 from server.service.chat_opencli_tools import register_opencli_tools
 from server.service.opencli import OpenCLI
 from server.service.video_parse_errors import VideoParseConflictError
@@ -41,12 +42,13 @@ class DesktopChatTools:
         })
         register_video_tools(self.registry)
         register_opencli_tools(self.registry)
+        register_library_source_tools(self.registry)
 
     def close(self):
         if self.downloads is not None:
             self.downloads.close()
 
-    def __call__(self, inputs, control):
+    def __call__(self, inputs, control, *, include_library_sources=False):
         if inputs["tenant_id"] != DEFAULT_LOCAL_TENANT_ID:
             raise ValueError("Desktop tools require the local workspace")
         whole_library = (inputs.get("extra_context") or {}).get("library_scope") == "all"
@@ -61,7 +63,12 @@ class DesktopChatTools:
             tenant_id=inputs["tenant_id"], permissions=frozenset(permissions), control=control,
             series_ids=None if whole_library else frozenset(inputs["series_ids"]),
         )
-        return self.registry.tools(context, maximum_result_bytes=self._maximum_result_bytes)
+        tools = self.registry.tools(context, maximum_result_bytes=self._maximum_result_bytes)
+        # Supervisor owns retrieval evidence and source-card registration. MCP
+        # clients need native source references instead; those references cannot
+        # be submitted as Supervisor evidence IDs.
+        return tools if include_library_sources else [tool for tool in tools
+            if tool.name not in {"search_library", "read_library_source"}]
 
     def _import(self, path, series_id, episode, *, idempotency_key):
         from .runtime import LocalImportExpiredError
@@ -96,7 +103,7 @@ class DesktopChatTools:
         return self._page("series", offset, context,
                           lambda start: self.application.library.list_series(offset=start, limit=50), project)
 
-    def _page(self, key, offset, context, read, project):
+    def _page(self, key, offset, context, read, project, *, metadata=None):
         # Keep the underlying offsets: filtered records must not shift the next
         # page past an item omitted because of the UTF-8 result budget.
         entries = []
@@ -115,9 +122,9 @@ class DesktopChatTools:
             if len(rows) < 50:
                 break
         if not entries:
-            return {key: [], "next_offset": None}
+            return {**(metadata or {}), key: [], "next_offset": None}
         for count in range(min(50, len(entries)), 0, -1):
-            payload = {key: [item for _, item in entries[:count]],
+            payload = {**(metadata or {}), key: [item for _, item in entries[:count]],
                        "next_offset": entries[count][0] if count < len(entries) else None}
             try:
                 bounded_json(payload, self._maximum_result_bytes)
@@ -134,6 +141,34 @@ class DesktopChatTools:
         except SeriesConflictError as error:
             raise ValueError("同名系列已存在，请查询系列列表后选择。") from error
         return {"series_id": row.series_id, "name": row.name}
+
+    def search_library(self, args, context):
+        scope = args.series_ids
+        if scope is None:
+            scope = (list(context.series_ids) if context.series_ids is not None else
+                     [row.series_id for row in self.application.library.list_series(limit=51)])
+            if len(scope) > 50:
+                raise ValueError("请选择要检索的系列，单次最多 32 个。")
+        for series_id in scope:
+            context.require_series(series_id)
+        if not scope:
+            return {"hits": [], "partial": False, "next_offset": None, "total_hits": 0}
+        result = self.application.library.search(args.query, series_ids=scope,
+            keywords_only=args.keywords_only, top_k=args.top_k)
+        return self._page("hits", args.offset, context,
+            lambda start: result.hits[start:start + 50], asdict,
+            metadata={"partial": result.partial, "total_hits": len(result.hits)})
+
+    def read_library_source(self, source_ref, context):
+        result = self.application.library.open_result(source_ref)
+        context.require_series(result.series_id)
+        payload = {**asdict(result), "path": str(result.path)}
+        try:
+            bounded_json(payload, self._maximum_result_bytes)
+        except AgentToolOutputError:
+            payload["description"] = ""
+            payload["description_omitted"] = True
+        return payload
 
     def download(self, url, series_id, episode, context):
         context.require_series(series_id)

@@ -1,5 +1,4 @@
 """Translate native Chat turns to the shared Supervisor and persist its result."""
-from copy import deepcopy
 from contextlib import suppress
 from time import monotonic
 
@@ -11,6 +10,25 @@ from .chat import open_chat_runtime
 from .watch import _provider_message
 from .watch_history import LIBRARY_CHAT, watch_cancellation, watch_stages, watch_updates
 from .watch_settings import watch_connection
+
+
+def _whole_library_scope(library):
+    result = []
+    while True:
+        page = library.list_series(offset=len(result), limit=100)
+        result.extend(item.series_id for item in page)
+        if len(page) < 100:
+            return result
+
+
+def _series_context(series):
+    return [{"seriesId": item.series_id, "name": item.name,
+        "displayName": item.display_name or item.name, "description": item.description,
+        "transcriptLanguageHint": item.transcript_language_hint,
+        "importantExtraData": item.important_extra_data, "characterBible": item.character_bible,
+        "videos": [{"episodeOrder": video.episode_order, "title": video.chat_title,
+                    "parseStatus": video.parse_status, "hasOutline": video.has_outline}
+                   for video in item.videos]} for item in series]
 
 
 def answer_turn(application, action, args):
@@ -33,21 +51,9 @@ def answer_turn(application, action, args):
         raise ValueError("系列范围格式有误。")
     scope = list(dict.fromkeys(requested))
     if in_library and not scope:
-        offset = 0
-        while True:
-            page = library.list_series(offset=offset, limit=100)
-            scope.extend(item.series_id for item in page)
-            if len(page) < 100:
-                break
-            offset += len(page)
+        scope = _whole_library_scope(library)
     series = [library.series(identifier) for identifier in scope]
-    series_context = [{"seriesId": item.series_id, "name": item.name,
-        "displayName": item.display_name or item.name, "description": item.description,
-        "transcriptLanguageHint": item.transcript_language_hint,
-        "importantExtraData": item.important_extra_data, "characterBible": item.character_bible,
-        "videos": [{"episodeOrder": video.episode_order, "title": video.chat_title,
-                    "parseStatus": video.parse_status, "hasOutline": video.has_outline}
-                   for video in item.videos]} for item in series]
+    series_context = _series_context(series)
     position = 0
     current_video = None
     extra_context = {"library_scope": "all" if in_library and not requested else "selected"}
@@ -109,7 +115,12 @@ def answer_turn(application, action, args):
             )
             if publish_stage:
                 publish_stage("RETRIEVING")
-            final = runtime.kick(inputs, load_video_context=lambda: deepcopy(series_context),
+            def load_context():
+                return _series_context([library.series(identifier) for identifier in (
+                    _whole_library_scope(library) if in_library and not requested else scope)])
+
+            final = runtime.kick(inputs, load_video_context=load_context,
+                **({"resolve_video_scope": lambda: _whole_library_scope(library)} if in_library and not requested else {}),
                 session_context=store.session_context(thread, message, cancellation), emit=emit,
                 cancellation=cancellation, max_model_calls_per_turn=limits.max_model_calls_per_turn,
                 max_tool_calls_per_turn=limits.max_tool_calls_per_turn, max_loop_turns=limits.max_loop_turns)
@@ -121,7 +132,8 @@ def answer_turn(application, action, args):
                 legacy_blocks = search_result.pop("renderBlocks", None)
                 if blocks is None:
                     blocks = legacy_blocks
-            store.finish(message, final.content, search_result=search_result, render_blocks=blocks)
+            store.finish(message, final.content, search_result=search_result, render_blocks=blocks,
+                resolved_series_ids=_whole_library_scope(library) if in_library and not requested else None)
             committed = True
             try:
                 runtime.confirm_turn(thread, message, final.content)

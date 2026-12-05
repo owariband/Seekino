@@ -107,6 +107,7 @@ Event / Sub-Chunk 的实施入口是 [sub-chunk-trd.md](02-agent-harness/sub-chu
 | 共享 Supervisor 与视频获取工具 | [Chat 视频获取与解析控制 TRD](03-product-reassessment/chat-video-ingestion-trd.md) | Desktop 与 Cloud 共用 `agent/chat/supervisor.py`；统一装配和能力管理，先在 Desktop 验收 Bilibili 获取、导入与解析控制。Cloud 暂不开放自动下载／Sandbox。2026-12-03 已接通共享 Supervisor 与受控全流程，真实模型短样本已完成搜索至解析索引、来源卡与原生回看，配置及失败样本边界见验收报告；状态见工作台 CHAT-INGEST-01。 |
 | Chat 平台研究与自主选材 | [OpenCLI 接入 TRD](03-product-reassessment/chat-opencli-research-trd.md) | 在共享 Supervisor 的工具管理中装配本地 OpenCLI 命令和 Skill；Desktop 真实 Bilibili 搜索、字幕取证与主题选片，Cloud 禁用；依赖 #194，交付见 #195 与工作台 CHAT-OPENCLI-01。 |
 | Chat Harness 参数与动态压缩接线 | [参数修复 TRD](03-product-reassessment/chat-harness-parameters-trd.md) | Desktop HTTP 模型复用 Gateway 动态容量与父子配置；步数继承 SDK，输出遵循所选模型；依赖 #195，保留显式限额与失败证据。 |
+| Desktop 主题采集与 MCP | [采集闭环 TRD](03-product-reassessment/desktop-collection-mcp-trd.md) | 同轮检索新素材，本地 MCP 复用 Chat 工具与业务服务；依赖已合并 #194–#196，交付与真实验收见 #197。 |
 | Ark Agent 推理参数与多轮状态 | [Ark 参数修复 TRD](03-product-reassessment/ark-agent-reasoning-trd.md) | 共享主备、父子模型传递推理档位，并原样回传工具轮次的供应商状态；#198 补齐 #196 后在 #197 验收发现的缺口。 |
 | 独立对话页布局 | [chat-sidebar-layout-trd.md](03-product-reassessment/chat-sidebar-layout-trd.md) | 左侧历史、居中草稿、简洁输入栏；依赖 #66，状态见工作台 CHAT-LAYOUT-01。 |
 | 回答中删除提示 | [chat-delete-hint-tooltip-trd.md](03-product-reassessment/chat-delete-hint-tooltip-trd.md) | 去掉历史列表常驻说明，复用垃圾桶的原生悬停提示，保留删除保护。 |

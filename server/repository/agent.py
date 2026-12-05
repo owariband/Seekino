@@ -846,6 +846,7 @@ class AgentRepository:
         now: int,
         timing: AgentMessageTimingState | None = None,
         render_blocks: list[dict] | None = None,
+        resolved_series_ids: list[str] | None = None,
     ) -> AgentMessageState:
         with self._session_factory.begin() as session:
             record = session.get(AgentMessage, message_id, with_for_update=True)
@@ -866,6 +867,8 @@ class AgentRepository:
                 self._apply_render_blocks(record, render_blocks)
             self._fail_running_render_blocks(record)
             record.search_result = search_result
+            if resolved_series_ids is not None:
+                record.series_ids = list(resolved_series_ids)
             record.status = AgentMessageStatus.COMPLETED.value
             record.phase = None
             record.version += 1

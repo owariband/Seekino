@@ -62,7 +62,7 @@ def build_retrieval_tools(
             maximum_read_chars=maximum_read_chars, budget=budget,
             outline_evidence=outline_evidence, outline_chunk_ids=outline_chunk_ids,
             outline_evidence_registry=outline_evidence_registry,
-            tenant_id=inputs["tenant_id"], series_ids=list(inputs["series_ids"]),
+            tenant_id=inputs["tenant_id"], series_ids=inputs["series_ids"],
         ),
     ]
     if event_retrieve is not None:

@@ -6,6 +6,8 @@
 
 ## 本阶段的提出背景
 
+2026-12-04，#194、#195、#196 已依序合入 dev。后续补齐同轮新素材检索、本地 MCP 与主题到系列的连续验收，见[Desktop 采集与 MCP](desktop-collection-mcp-trd.md)及 [PR #197](https://github.com/owariband/Seekino/pull/197)。规划与工具选择继续由共享 Supervisor 或外部 Codex 完成，业务操作复用同一工具注册表。
+
 2026-12-04，主题采集验收发现 Ark Agent 忽略推理档位，工具轮次也丢弃供应商推理状态。[共享 Ark 修复](ark-agent-reasoning-trd.md)补齐实际请求和回传，覆盖主备与父子；#198 的最小工具试点通过不代表 #197 选材闭环已验收。
 
 2026-12-04，核对 Harness 参数发现 Desktop HTTP 模型绕过了已存在的动态容量解析，且仍有图步数、输出预算的隐式覆盖。修复让 Desktop 共用 Gateway 工厂、默认动态比例与所选模型预算，保留明确限额。见[参数与动态接线修复](chat-harness-parameters-trd.md)，依赖 #195；Cloud 历史动态压缩证据继续有效。

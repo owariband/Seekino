@@ -222,6 +222,7 @@ class SupervisorRuntime:
         inputs: RunInputs,
         *,
         load_video_context: Callable[[], list[dict]],
+        resolve_video_scope: Callable[[], list[str]] | None = None,
         emit: Callable[[dict], None] | None = None,
         cancellation: Event | None = None,
         max_model_calls_per_turn: int | None = None,
@@ -243,7 +244,7 @@ class SupervisorRuntime:
             else inputs["user_message"]
         )
         video_result: AgentFinalOutput | None = None
-        video_available = bool(inputs["series_ids"])
+        video_available = bool(inputs["series_ids"]) or resolve_video_scope is not None
         query_reports: dict[str, dict] = {}
         frame_receipts: dict[str, dict] = {}
         retrieval_calls: list[RetrievalCall] = []
@@ -626,7 +627,10 @@ class SupervisorRuntime:
 
         def ensure_video_context() -> None:
             nonlocal video_context_loaded
-            if not video_context_loaded:
+            if resolve_video_scope is not None:
+                # Only a trusted host callback can expand a whole-library scope.
+                inputs["series_ids"][:] = dict.fromkeys(resolve_video_scope())
+            if not video_context_loaded or resolve_video_scope is not None:
                 inputs["series_context"] = load_video_context()
                 video_context_loaded = True
 
@@ -638,7 +642,8 @@ class SupervisorRuntime:
             nonlocal query_number
             with tool_lock:
                 consume_tool_call()
-                if not video_available:
+                ensure_video_context()
+                if not inputs["series_ids"]:
                     return JsonToolResult(success=False, payload={"error": ToolError(
                         code="NO_VIDEO_SCOPE", message="No video series is available for this conversation.",
                         retryable=False, retry_hint="Explain that local video evidence is unavailable.",
@@ -662,7 +667,6 @@ class SupervisorRuntime:
                         "UNKNOWN_ATTACHMENT", "A selected attachment is unavailable.",
                         "Copy mediaUri from the provided attachments or use [].",
                     )
-                ensure_video_context()
                 task_inputs = []
                 for task in tasks:
                     scoped = deepcopy(inputs)
@@ -1110,7 +1114,7 @@ class SupervisorRuntime:
                 def invoke_direct(*args, _tool=direct, **kwargs):
                     with tool_lock:
                         control.check()
-                        if _tool.name != "get_video_frame":
+                        if _tool.name != "get_video_frame" or resolve_video_scope is not None:
                             ensure_video_context()
                         control.publish(inputs, {"type": "answer.progress", "phase": AnswerPhase.RETRIEVING})
                         return _tool.execute(*args, **kwargs)
@@ -1190,6 +1194,8 @@ class SupervisorRuntime:
             "当前没有可检索的视频系列。用户询问本地视频内容时，请先告知目前"
             "没有可核验的视频证据；网页资料不能代替视频证据。"
         )
+        if resolve_video_scope is not None:
+            scope_description += " 全部本地资料库范围会在检索前重新读取，包含本轮新导入且已完成索引的素材。"
         current_video = inputs.get("current_video")
         if isinstance(current_video, dict) and current_video.get("episode"):
             current_label = (
@@ -1258,6 +1264,9 @@ class SupervisorRuntime:
         platform_research_guidance = (
             "外部资料研究与视频挑选：根据用户目的自行制定搜索和取证策略，不要求用户逐项指定比较维度。"
             "有 OpenCLI 时先发现平台命令，按命令说明读取资料；其使用 Skill 是操作参考。"
+            "先确定要解决的筛选问题，用返回的结构化字段检验约束；不要把时长数字或时间格式不断塞进近义搜索词。"
+            "比较每次搜索新增的有效候选：结果高度重复时，改用翻页、作者作品或不同主题范围等真正不同的策略，"
+            "或者转而核验已有候选。证据足够就作出选择并执行后续任务；硬条件无法满足时说明缺口，不能无限搜索。"
             "搜索标题、简介、热度只用于初选。形成内容推荐前，对拟入选视频主动获取字幕、正文或可用内容预览；"
             "必要时更换搜索词或候选，核对后再决定互补性和观看顺序。"
             "官方 AI 总结、作者简介和评论是间接资料，要注明性质；仅有简介不能证明你已看过视频、"
@@ -1267,6 +1276,16 @@ class SupervisorRuntime:
             "未登录和无字幕不是无相关内容；同一登录障碍不应逐视频重复尝试，可换取公开证据或说明登录需求。"
             if any(tool.name == "opencli_discover" for tool in tools) else ""
         )
+        if any(tool.name == "download_video" for tool in tools):
+            platform_research_guidance += (
+                "用户要求收集成系列并完成解析时，自行完成选材、建系列、下载导入，并持续用状态工具的有界等待跟进。"
+                "用户已授权采集时，外部字幕缺失不必阻断流程：可以先下载导入有相关性依据的候选，"
+                "再用解析和本地检索取得直接内容证据。此时入库是候选采集，不代表已经通过内容或质量核验。"
+                "收到下载任务 ID 只是接受任务；要核对导入回执、解析状态与索引结果后才报告完成。"
+                "遇到失败先读原因和可用控制；只有可重试的失败才重试，不反复重放权限或登录错误。"
+                "完成后检索入库内容并提供可追溯来源，说明筛选理由和实际内容证据的覆盖范围。"
+                "未完成、暂停或失败的任务要明确列出，不以已安排、稍后通知替代本轮实际跟进。"
+            )
         prompt = (
             ("需要当前或刚才讲解、对白上下文时可用 understand_current_video，即使尚未完成全量解析。"
              "仅核对画面时优先使用已注册的单点取帧工具；没有该工具时可用当前视频理解取得暂停点观察。"

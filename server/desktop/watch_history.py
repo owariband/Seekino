@@ -138,9 +138,10 @@ class WatchHistory:
     def checkpoint(self, message, text):
         self.repo.checkpoint_assistant_message(message, content=text, now=now_ms())
 
-    def finish(self, message, answer, *, search_result=None, render_blocks=None):
+    def finish(self, message, answer, *, search_result=None, render_blocks=None, resolved_series_ids=None):
         self.repo.complete_assistant_message(message, content=answer, search_result=search_result,
-                                            render_blocks=render_blocks, now=now_ms())
+                                            render_blocks=render_blocks, now=now_ms(),
+                                            resolved_series_ids=resolved_series_ids)
 
     def fail(self, message, error):
         self.repo.fail_assistant_message(message, error=error, public_message=error, now=now_ms())
