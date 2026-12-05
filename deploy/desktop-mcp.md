@@ -29,6 +29,8 @@ OpenCLI 的 Node、浏览器扩展和登录配置按[平台工具说明](desktop
 | 下载及解析跟进 | `get_download_status`、`list_downloads`、`control_download`、`list_parse_tasks`、`get_parse_status`、`control_parse` |
 | 入库后核验与来源回看 | `search_library`、`read_library_source` |
 
+Agent 可以自主选择和调用这些工具。模型与凭据设置、删除素材、任意系统命令及桌面鼠标键盘控制未通过此入口开放。工具接通也不保证选材判断正确；当前 Chat 在轮次超时后不会自动唤醒并继续交付，仍需再次发起请求。
+
 状态查询支持最多 10 秒的有界等待。下载回执只代表接受任务；导入后再跟踪 `parse_task_id`，解析与索引完成后检索内容。`read_library_source` 回源核验当前版本，返回原片本地路径和整数毫秒区间 `[start_ms,end_ms)`，可供 Codex 在本机查看或截取。
 
 当前下载仍支持公开 Bilibili 单视频。下载任务只在应用本次运行内保留，重启不会自动恢复未完成下载；已入库素材、解析任务和 Chat 历史由现有 SQLite 保存。取消一次 Chat 或 MCP 调用不会撤销已经接受的下载，使用状态与控制工具核对处理。
